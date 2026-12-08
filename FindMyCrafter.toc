@@ -5,7 +5,7 @@
 ## Notes-deDE: Handwerkerverzeichnis, geteilt zwischen allen Spielern mit dem Addon. Fragt nach einem Gegenstand, verfügbare Handwerker antworten.
 ## Notes-esES: Directorio de artesanos compartido entre todos los jugadores con el addon. Pide un objeto y los artesanos disponibles responden.
 ## Notes-esMX: Directorio de artesanos compartido entre todos los jugadores con el addon. Pide un objeto y los artesanos disponibles responden.
-## Author: Romain
+## Author: Alvyre
 ## Version: 0.2.8
 ## SavedVariables: FindMyCrafterDB
 ## IconTexture: Interface\Icons\INV_Misc_Book_11
