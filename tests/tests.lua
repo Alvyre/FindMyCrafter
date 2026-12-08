@@ -384,5 +384,16 @@ check("Artisan Network user sharing with nobody ignored", dir:Get("Hidden") == n
 FireEvent("CHAT_MSG_ADDON", "ArtisanNet", "H^1.4.0^A^abc^0^" .. B.Encode(164) .. ".a.b^ROGUE^60^s1^0^1^H^", "WHISPER", "Hordeart")
 check("Artisan Network user of the other faction ignored", dir:Get("Hordeart") == nil)
 
+
+-- 23. Welcome and What's new -------------------------------------------------------------
+FindMyCrafterDB.seenVersion = nil
+check("first launch shows the welcome page", app.welcome:ShowForVersion() == "welcome")
+check("same version: nothing shown again", app.welcome:ShowForVersion() == nil)
+FindMyCrafterDB.seenVersion = "0.1.0"
+check("after an update: what's new", app.welcome:ShowForVersion() == "news" and FindMyCrafterDB.seenVersion == ns.VERSION)
+local news = app.welcome:NewsText("0.1.0")
+check("what's new lists only newer versions", news:find("0.2.0", 1, true) ~= nil and news:find("0.1.0", 1, true) == nil)
+check("changelog top entry matches the addon version", ns.Changelog.CHANGES[1].version == ns.VERSION)
+
 table.insert(results, string.format("%d failed", failed))
 return table.concat(results, "\n") .. "\n"

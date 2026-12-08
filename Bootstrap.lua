@@ -47,6 +47,7 @@ local function BuildUI(app)
     local options = function() app.settingsPanel:Open() end
     app.minimapButton = NS.MinimapButton.New(app.bus, app.settings, toggle, options)
     app.dataBroker = NS.DataBroker.New(app.directory, toggle, options)
+    app.welcome = NS.WelcomeWindow.New(FindMyCrafterDB, options)
     app.tooltipHook = NS.TooltipHook.New({ settings = app.settings, directory = app.directory,
         characters = app.characters, contacts = app.contacts, reports = app.reports })
 end
@@ -77,6 +78,8 @@ local function RegisterCommands(app)
         NS.Print(L.PURGED)
     end)
     NS.RegisterCommand({ "echo" }, function() app.broadcaster:Probe() end)
+    NS.RegisterCommand({ "welcome" }, function() app.welcome:ShowWelcome() end)
+    NS.RegisterCommand({ "news" }, function() app.welcome:ShowNews() end)
     NS.RegisterCommand({ "note" }, function(args)
         app.settings:Set("crafterNote", args or "")
         NS.Print(L.NOTE_SET, app.settings:Get("crafterNote"))
@@ -257,6 +260,7 @@ function NS.Bootstrap()
             app.minimapButton:Create()
             app.dataBroker:Create()
             app.tooltipHook:Install()
+            app.welcome:PLAYER_LOGIN()
         end,
     })
 end

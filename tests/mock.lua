@@ -249,3 +249,4 @@ strtrim = function(s) return (s:gsub("^%s+", ""):gsub("%s+$", "")) end
 wipe = function(t) for k in pairs(t) do t[k] = nil end return t end
 PRINTED = {}
 function print(...) local t = {} for i = 1, select("#", ...) do t[i] = tostring(select(i, ...)) end table.insert(PRINTED, table.concat(t, " ")) end
+tinsert, tremove = table.insert, table.remove

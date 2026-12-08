@@ -22,6 +22,7 @@ Data\DirectoryRepository.lua
 Data\ContactsRepository.lua
 Data\WatchList.lua
 Data\ReportRepository.lua
+Data\Changelog.lua
 
 Platform\PlayerIdentity.lua
 Platform\Capabilities.lua
@@ -78,5 +79,6 @@ UI\SettingsPanel.lua
 UI\MinimapButton.lua
 UI\TooltipHook.lua
 UI\DataBroker.lua
+UI\WelcomeWindow.lua
 
 Bootstrap.lua
