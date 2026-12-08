@@ -56,6 +56,11 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.2.5",
+        enUS = { "Options summary: names the professions this character has learned and shares, instead of counting checked boxes." },
+        frFR = { "Résumé des options : nomme les métiers que ce personnage a appris et partage, au lieu de compter les cases cochées." },
+    },
+    {
         version = "0.2.4",
         enUS = {
             "New options page: a big \"Available as a crafter\" switch at the top with a summary of what others see, then one framed box per category. Crafter, Professions and Languages grey out while the switch is off.",

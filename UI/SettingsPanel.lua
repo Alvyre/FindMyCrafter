@@ -157,8 +157,10 @@ end
 local SettingsPanel = NS.Class()
 NS.SettingsPanel = SettingsPanel
 
-function SettingsPanel:Init(settings, catalog, capabilities, registry)
+-- characters: CharacterRepository, for the professions this character has learned.
+function SettingsPanel:Init(settings, catalog, capabilities, registry, characters)
     self.settings = settings
+    self.characters = characters
     self.catalog = catalog
     self.capabilities = capabilities
     self.registry = registry
@@ -180,18 +182,22 @@ function SettingsPanel:Flag(key, label, tooltip)
         set = function(v) s:Set(key, v) end }
 end
 
--- "You are visible: 7 professions, 2 languages, everyone", or why nobody sees you.
+-- "You are visible: Enchanting, Tailoring, 2 languages, everyone", or why nobody sees
+-- you. Only the professions this character has learned and shares are named.
 function SettingsPanel:Summary()
     local s = self.settings
     if s:Get("isAvailable") ~= true or s:Get("shareWith") == "nobody" then
         return string.format("|cffff6060%s|r", L.OPT_HERO_OFF)
     end
-    local professions = 0
+    local known = self.characters and self.characters:Professions() or {}
+    local names = {}
     for _, id in ipairs(self.catalog:Ids()) do
-        if not s:IsProfessionHidden(id) then professions = professions + 1 end
+        if known[id] and not s:IsProfessionHidden(id) then names[#names + 1] = self.catalog:Name(id) end
     end
-    return string.format("|cff9ad09a%s|r", string.format(L.OPT_HERO_ON, professions, #s:Get("languages"),
-        (L[string.format("SHARE_%s", s:Get("shareWith"))] or ""):lower()))
+    local professions = #names > 0 and table.concat(names, ", ") or L.OPT_HERO_NO_PROFESSION
+    local share = (L[string.format("SHARE_%s", s:Get("shareWith"))] or ""):lower()
+    local color = #names > 0 and "ff9ad09a" or "ffffd100"
+    return string.format("|c%s%s|r", color, string.format(L.OPT_HERO_ON, professions, #s:Get("languages"), share))
 end
 
 -- Big "Available as a crafter" switch at the top, with the summary line.

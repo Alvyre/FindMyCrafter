@@ -10,7 +10,7 @@
 local ADDON, NS = ...
 local L = NS.L
 
-NS.VERSION = "0.2.4"
+NS.VERSION = "0.2.5"
 NS.DEBUG = false
 
 function NS.Print(fmt, ...)

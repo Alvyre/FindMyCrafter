@@ -531,6 +531,12 @@ app.settings:Set("isAvailable", false)
 local summaryOff = app.settingsPanel:Summary()
 app.settings:Set("isAvailable", true)
 check("options summary follows the switch", summaryOn:find("visible", 1, true) ~= nil and summaryOff:find("masqué", 1, true) ~= nil, summaryOn)
+local learned = app.characters:Professions()
+local expect = {}
+for _, id in ipairs(app.catalog:Ids()) do
+    if learned[id] and not app.settings:IsProfessionHidden(id) then expect[#expect + 1] = app.catalog:Name(id) end
+end
+check("summary names learned professions only", summaryOn:find(expect[1], 1, true) ~= nil and summaryOn:find("Pêche", 1, true) == nil, summaryOn)
 check("every profession has an icon", app.catalog:Icon(333):find("Engraving", 1, true) ~= nil)
 
 table.insert(results, string.format("%d failed", failed))

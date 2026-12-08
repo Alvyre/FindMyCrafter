@@ -42,7 +42,7 @@ local function BuildUI(app)
         { label = L.TAB_SEARCH, create = function(parent) return NS.SearchView.New(parent, search) end },
         { label = L.TAB_DIRECTORY, create = function(parent) return NS.DirectoryView.New(parent, directory) end },
     })
-    app.settingsPanel = NS.SettingsPanel.New(app.settings, app.catalog, app.capabilities, app.registry)
+    app.settingsPanel = NS.SettingsPanel.New(app.settings, app.catalog, app.capabilities, app.registry, app.characters)
     local toggle = function() app.mainWindow:Toggle() end
     local options = function() app.settingsPanel:Open() end
     app.minimapButton = NS.MinimapButton.New(app.bus, app.settings, toggle, options)

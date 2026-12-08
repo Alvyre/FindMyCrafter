@@ -1,3 +1,9 @@
+**v0.2.5** (draft)
+- Options summary names the professions the current character has learned and shares (it counted checked boxes).
+
+**FR**
+- Le résumé des options nomme les métiers appris et partagés par le personnage (il comptait les cases cochées).
+
 **v0.2.4** (draft)
 - Options page, layout "C": big availability switch with a live summary (SETTINGS_CHANGED), one framed box per category, Crafter/Professions/Languages greyed out while unavailable, 3-column grids with profession icons, Alerts and Display side by side.
 
