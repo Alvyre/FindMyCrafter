@@ -56,6 +56,17 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.2.3",
+        enUS = {
+            "Directory: cooldowns of crafters who run the addon (transmutes, Mooncloth...). A green CD badge when one is ready, a grey one with the wait otherwise; the tooltip lists each recipe.",
+            "Crafters seen without the addon: cooldowns unknown.",
+        },
+        frFR = {
+            "Annuaire : temps de recharge des artisans qui ont l'addon (transmutations, étoffe lunaire...). Badge CD vert quand une recette est prête, gris avec l'attente sinon ; l'infobulle détaille chaque recette.",
+            "Artisans repérés sans l'addon : temps de recharge inconnus.",
+        },
+    },
+    {
         version = "0.2.2",
         enUS = {
             "Directory: tick several professions and several languages in the filters.",

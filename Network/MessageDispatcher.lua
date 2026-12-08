@@ -19,7 +19,7 @@ NS.MessageDispatcher = MessageDispatcher
 local BROADCAST = { CHANNEL = true, WHISPER = true, GUILD = true, PARTY = true, RAID = true }
 local DIRECT = { WHISPER = true }
 local ALLOWED = {
-    A = BROADCAST, Q = BROADCAST, B = BROADCAST, S = BROADCAST, U = BROADCAST, D = BROADCAST, T = BROADCAST,
+    A = BROADCAST, Q = BROADCAST, B = BROADCAST, S = BROADCAST, U = BROADCAST, D = BROADCAST, T = BROADCAST, C = BROADCAST,
     R = DIRECT, G = DIRECT, N = DIRECT,
 }
 

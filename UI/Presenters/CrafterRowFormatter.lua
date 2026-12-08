@@ -69,6 +69,28 @@ function CrafterRowFormatter:DisplayName(c)
     return name
 end
 
+-- Directory cooldowns { recipeID, itemID, readyAt } -> list of { name, minutes } and a
+-- short badge for the row: green "CD" when one is ready, grey "CD 3h" otherwise.
+local function RecipeName(recipeID, itemID)
+    local name = itemID and itemID > 0 and C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(itemID)
+    name = name or (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(recipeID))
+    return name or string.format("spell:%d", recipeID)
+end
+
+function CrafterRowFormatter:Cooldowns(list)
+    local out, soonest = {}, nil
+    local now = time()
+    for _, c in ipairs(list or {}) do
+        local minutes = math.max(0, math.ceil((c.readyAt - now) / 60))
+        out[#out + 1] = { name = RecipeName(c.recipeID, c.itemID), minutes = minutes }
+        soonest = soonest and math.min(soonest, minutes) or minutes
+    end
+    if not soonest then return out, nil end
+    if soonest == 0 then return out, string.format("|cff40c040%s|r", L.CD_BADGE) end
+    local wait = soonest < 120 and string.format("%dm", soonest) or string.format("%dh", math.ceil(soonest / 60))
+    return out, string.format("|cff999999%s %s|r", L.CD_BADGE, wait)
+end
+
 local function CooldownText(minutes)
     if minutes == 0 then return L.COOLDOWN_READY end
     if minutes < 120 then return string.format(L.COOLDOWN_MINUTES, minutes) end
@@ -87,6 +109,8 @@ function CrafterRowFormatter:Format(c, whisperText)
         profession, ids = self:ProfessionList(c.professions, c.tradeLinks)
     end
     local catalog, reports = self.catalog, self.reports
+    local cooldowns, badge = self:Cooldowns(c.cooldowns)
+    if badge then profession = string.format("%s %s", badge, profession) end
     local whisperTo = c.key
     if c.demo or (type(c.key) == "string" and c.key:match("^bn:")) then whisperTo = nil end
     return {
@@ -113,6 +137,15 @@ function CrafterRowFormatter:Format(c, whisperText)
                 name = name or (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(r.recipeID))
                 if name and r.cooldownMinutes then name = string.format("%s (%s)", name, CooldownText(r.cooldownMinutes)) end
                 if name then tooltip:AddLine(string.format("- %s", name), 0.8, 0.8, 0.8) end
+            end
+            if #cooldowns > 0 then
+                tooltip:AddLine(L.COOLDOWNS, 1, 0.82, 0)
+                for _, cd in ipairs(cooldowns) do
+                    local color = cd.minutes == 0 and "ff40c040" or "ffaaaaaa"
+                    tooltip:AddLine(string.format("%s: |c%s%s|r", cd.name, color, CooldownText(cd.minutes)), 0.9, 0.9, 0.9)
+                end
+            elseif c.cooldownsKnown == false then
+                tooltip:AddLine(L.COOLDOWNS_UNKNOWN, 0.6, 0.6, 0.6, true)
             end
             if c.reagents and #c.reagents > 0 then
                 tooltip:AddLine(L.REAGENTS, 1, 0.82, 0)

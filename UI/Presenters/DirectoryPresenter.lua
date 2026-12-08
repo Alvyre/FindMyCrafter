@@ -76,7 +76,8 @@ function DirectoryPresenter:Refresh()
         if next(professions) and not self.contacts:IsBlocked(row.key) and (favorite or not self.filters.favoritesOnly) then
             local c = { key = row.key, name = e.name, classFile = e.classFile, languages = e.languages,
                 source = e.source, lastSeen = e.lastSeen, professions = professions, note = e.note, demo = e.demo,
-                tradeLinks = e.tradeLinks }
+                tradeLinks = e.tradeLinks, cooldowns = e.cooldowns,
+                cooldownsKnown = NS.DirectoryRepository.Trust(e.source) >= NS.VERIFIED_TRUST }
             table.insert(favorite and favorites or others, self.formatter:Format(c))
         end
     end

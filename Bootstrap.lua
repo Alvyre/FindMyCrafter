@@ -226,6 +226,7 @@ function NS.Bootstrap()
     app.dispatcher:Register("G", NS.ReagentsHandler.New(app.requester))
     app.dispatcher:Register("N", NS.PeersHandler.New(app.presence))
     app.dispatcher:Register("T", app.tradeRelay)
+    app.dispatcher:Register("C", NS.CooldownsHandler.New(app.directory))
     for _, kind in ipairs({ "S", "U", "D" }) do app.dispatcher:Register(kind, app.reports) end
     -- Blocked and blacklisted players are not heard, except a blacklisted player's answer
     -- to the reports about them.

@@ -14,6 +14,7 @@ Addon for **World of Warcraft: Forever**, inspired by the crafter book of Dofus.
 - **Watch**: on an item search, the "Watch" button alerts you when a crafter of that item shows up.
 - **Directory**: the "Directory" tab lists known crafters, with multiple choice lists for professions and languages, and filters for minimum level, language, zone, verified crafters, recently seen ones and favorites. Only crafters of your faction show.
 - **Right-click a crafter**: favorite (top of the list), block (hidden everywhere, their requests ignored), report a thief, remove a crafter seen through a link or an ad (they come back if they post again).
+- **Cooldowns**: crafters who run the addon share the state of their cooldown recipes (transmutes, Mooncloth...). A green "CD" badge in the directory means one is ready; the tooltip lists each recipe. Unknown for crafters seen without the addon.
 - **Language guess**: a crafter seen without the addon gets a language from their profession link text or the words of their message.
 - **Tooltips**: an item's tooltip tells which known crafters and which characters of your account can craft it.
 - **Availability**: one main switch and one box per profession (Fishing and First Aid start unchecked; gathering professions are never listed). "Share my professions with" picks everyone (default), your guild or nobody. Away, in combat or in an instance, the addon pauses announces and answers.

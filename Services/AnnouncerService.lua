@@ -105,6 +105,12 @@ function AnnouncerService:Announce()
     self.byeSent = false
     self.announced = true
     self.broadcaster:Broadcast(self.codec:Encode(msg), NS.SendQueue.LOW, nil, self.policy:BroadcastScope())
+    -- Cooldowns follow the announce, which creates our entry on the other side first.
+    local policy = self.policy
+    local cooldowns = self.characters:Cooldowns(function(id) return policy:IsShared(id) end)
+    if #cooldowns > 0 then
+        self.broadcaster:Broadcast(self.codec:Encode({ type = "C", cooldowns = cooldowns }), NS.SendQueue.LOW, nil, policy:BroadcastScope())
+    end
 end
 
 function AnnouncerService:SendBye()

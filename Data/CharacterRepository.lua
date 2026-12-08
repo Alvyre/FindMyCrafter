@@ -113,6 +113,20 @@ function CharacterRepository:FindRecipesAll(query, isShared)
     return out
 end
 
+-- Recipes of the current character that have a cooldown, in shared professions:
+-- list of { recipeID, itemID, minutes } (minutes left, 0 = ready), by recipe id.
+function CharacterRepository:Cooldowns(isShared)
+    local out = {}
+    for recipeID, r in pairs(self:Current().recipes) do
+        if r.hasCooldown and isShared(r.skillLineID) then
+            local left = (r.cooldownEnd or 0) - time()
+            out[#out + 1] = { recipeID = recipeID, itemID = r.itemID or 0, minutes = left > 0 and math.ceil(left / 60) or 0 }
+        end
+    end
+    table.sort(out, function(a, b) return a.recipeID < b.recipeID end)
+    return out
+end
+
 -- Professions of any of our characters (key -> professions).
 function CharacterRepository:ProfessionsOf(key)
     local c = self.store[key]

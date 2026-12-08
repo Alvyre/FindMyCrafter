@@ -165,6 +165,21 @@ function DirectoryRepository:MarkOptedOut(key)
     self.bus:Publish(NS.Events.DIRECTORY_UPDATED, key)
 end
 
+-- Cooldowns sent by a crafter who runs the addon: list of { recipeID, itemID, minutes }.
+-- Stored as { recipeID, itemID, readyAt } in our own clock.
+function DirectoryRepository:SetCooldowns(key, cooldowns)
+    local e = self.store[key]
+    if not e or e.optedOut or Trust(e.source) < NS.VERIFIED_TRUST then return false end
+    local now = self.clock()
+    local list = {}
+    for _, c in ipairs(cooldowns or {}) do
+        list[#list + 1] = { recipeID = c.recipeID, itemID = c.itemID, readyAt = now + c.minutes * 60 }
+    end
+    e.cooldowns = #list > 0 and list or nil
+    self.bus:Publish(NS.Events.DIRECTORY_UPDATED, key)
+    return true
+end
+
 -- Removes a crafter seen without our protocol ("link" or "unverified"): they come back
 -- if they post again. Crafters running the addon can't be removed this way.
 function DirectoryRepository:Remove(key)

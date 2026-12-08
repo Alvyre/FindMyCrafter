@@ -503,5 +503,27 @@ check("removed from the list", dir:Get("Annastasia") == nil)
 dir:Observe({ key = "Verified", name = "Verified", source = "addon", professions = { [197] = { level = 1 } } })
 check("addon crafter can't be removed", hasRemove("Verified") == nil and dir:Remove("Verified") == false)
 
+-- 26. Cooldowns in the directory ---------------------------------------------------------
+local cdText = codec:Encode({ type = "C", cooldowns = { { recipeID = 17187, itemID = 12360, minutes = 0 }, { recipeID = 18560, itemID = 14342, minutes = 1500 } } })[1]
+local cdBack = codec:Decode(cdText)
+check("cooldowns round trip", cdBack and #cdBack.cooldowns == 2 and cdBack.cooldowns[2].minutes == 1500)
+Receive(codec:Encode({ type = "A", languages = { "frFR" }, zone = "", classFile = "MAGE", faction = "A",
+    professions = { [171] = { level = 300, maxLevel = 300 } } })[1], "WHISPER", "Transmuter")
+Receive(cdText, "WHISPER", "Transmuter")
+local tr = dir:Get("Transmuter")
+check("cooldowns stored for an addon crafter", tr and tr.cooldowns and #tr.cooldowns == 2)
+local trVm = app.formatter:Format({ key = "Transmuter", name = "Transmuter", professions = tr.professions, source = tr.source,
+    languages = {}, cooldowns = tr.cooldowns, cooldownsKnown = true })
+check("ready cooldown shows a green badge", trVm.profession:find("40c040", 1, true) ~= nil)
+check("cooldowns of a link crafter ignored", dir:SetCooldowns("Farmer", { { recipeID = 1, itemID = 0, minutes = 0 } }) == false)
+SENT = {}
+app.characters:Current().recipes[17187] = { skillLineID = 171, itemID = 12360, name = "Transmute: Arcanite", hasCooldown = true, cooldownEnd = time() + 600 }
+app.characters:Current().professions[171] = { level = 300, maxLevel = 300 }
+app.announcer:Announce()
+Advance(10)
+local sentC = SentOf(nil, "C")[1]
+local cm = sentC and codec:Decode(sentC.text)
+check("announce followed by our cooldowns", cm and cm.cooldowns[1].recipeID == 17187 and cm.cooldowns[1].minutes == 10, sentC and sentC.text)
+
 table.insert(results, string.format("%d failed", failed))
 return table.concat(results, "\n") .. "\n"

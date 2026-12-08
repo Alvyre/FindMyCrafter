@@ -1,3 +1,9 @@
+**v0.2.3** (draft)
+- Cooldowns: each announce is followed by a "C" message (recipe:item:minutes, 8 at most) for recipes with a cooldown in shared professions. The directory shows a CD badge (green = one ready, grey = soonest wait) and the tooltip lists each recipe. Unknown for crafters seen without the addon.
+
+**FR**
+- Temps de recharge : chaque annonce est suivie d'un message « C » (recette:objet:minutes, 8 max) pour les recettes à recharge des métiers partagés. L'annuaire affiche un badge CD (vert = une prête, gris = attente la plus courte) et l'infobulle détaille chaque recette. Inconnus pour les artisans repérés sans l'addon.
+
 **v0.2.2** (draft, after the second game test)
 - Directory: multiple choice filters for professions and languages.
 - Right-click menu: "Remove from the list" for crafters seen through a link or an ad (not for addon users). They come back if they post again.

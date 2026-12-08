@@ -21,6 +21,7 @@
 --   D;1;code                                               reported player's answer (broadcast)
 --   B;1                                                    bye: unavailable     (broadcast)
 --   P;1;nonce                                              echo probe           (CHANNEL, to ourselves)
+--   C;1;recipe:item:minutes,...                            recipe cooldowns, 0 = ready (broadcast)
 --   T;1;zone;faction;name:class:prof.prof:item.item[:lang],...  Trade ads relayed (broadcast)
 -- faction: A, H or N (unknown).
 -- Without channel delivery, A, Q and B travel by whisper and guild instead (Broadcaster).
@@ -299,6 +300,32 @@ SCHEMAS.P = {
     end,
 }
 
+-- Cooldowns of the sender's recipes that have one: minutes left, 0 = ready.
+local MAX_COOLDOWNS = 8
+local MAX_MINUTES = 60 * 24 * 7
+SCHEMAS.C = {
+    encode = function(msg)
+        local items = {}
+        for _, c in ipairs(msg.cooldowns or {}) do
+            if #items < MAX_COOLDOWNS then
+                items[#items + 1] = string.format("%s:%s:%s", Base36.Encode(c.recipeID), Base36.Encode(c.itemID or 0), Base36.Encode(c.minutes))
+            end
+        end
+        return {}, items
+    end,
+    decode = function(_, items)
+        local cooldowns = {}
+        for _, item in ipairs(items) do
+            local recipeID, itemID, minutes = item:match("^(%w+):(%w+):(%w+)$")
+            recipeID, itemID, minutes = Base36.Decode(recipeID), Base36.Decode(itemID), Base36.Decode(minutes)
+            if recipeID and recipeID > 0 and itemID and minutes and minutes <= MAX_MINUTES and #cooldowns < MAX_COOLDOWNS then
+                cooldowns[#cooldowns + 1] = { recipeID = recipeID, itemID = itemID, minutes = minutes }
+            end
+        end
+        return { cooldowns = cooldowns }
+    end,
+}
+
 -- Crafter ads seen in Trade or General, relayed for players far from a city. The
 -- receiver keeps them unverified. Up to 4 professions and 4 items per crafter.
 local MAX_RELAYED = 8
@@ -356,8 +383,8 @@ SCHEMAS.B = {
 }
 
 -- Number of header fields per type (the item list, when there is one, comes after).
-local HEADER_SIZE = { A = 5, Q = 4, R = 5, G = 2, N = 0, S = 0, U = 1, D = 1, B = 0, P = 1, T = 2 }
-local HAS_ITEMS = { A = true, R = true, G = true, N = true, S = true, T = true }
+local HEADER_SIZE = { A = 5, Q = 4, R = 5, G = 2, N = 0, S = 0, U = 1, D = 1, B = 0, P = 1, T = 2, C = 0 }
+local HAS_ITEMS = { A = true, R = true, G = true, N = true, S = true, T = true, C = true }
 
 -- Encoding --------------------------------------------------------------------------
 

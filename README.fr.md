@@ -14,6 +14,7 @@ Addon pour **World of Warcraft: Forever**, inspiré du livre des artisans de Dof
 - **Surveiller** : sur une recherche d'objet, le bouton « Surveiller » vous alerte quand un artisan de cet objet se montre.
 - **Annuaire** : l'onglet « Annuaire » liste les artisans connus, avec des listes à choix multiple pour les métiers et les langues, et des filtres par niveau minimum, zone, artisans vérifiés, vus récemment et favoris. Seuls les artisans de votre faction apparaissent.
 - **Clic droit sur un artisan** : favori (en tête de liste), bloquer (caché partout, ses demandes ignorées), signaler un voleur, retirer un artisan repéré par un lien ou une annonce (il revient s'il reposte).
+- **Temps de recharge** : les artisans qui ont l'addon partagent l'état de leurs recettes à recharge (transmutations, étoffe lunaire...). Un badge « CD » vert dans l'annuaire signale une recette prête ; l'infobulle détaille chaque recette. Inconnus pour les artisans repérés sans l'addon.
 - **Langue devinée** : un artisan repéré sans l'addon reçoit une langue d'après le texte de son lien de métier ou les mots de son message.
 - **Infobulles** : l'infobulle d'un objet indique quels artisans connus et quels personnages de votre compte savent le fabriquer.
 - **Disponibilité** : un interrupteur général et une case par métier (Pêche et Secourisme décochés au départ ; les métiers de récolte ne sont jamais listés). « Partager mes métiers avec » choisit tout le monde (par défaut), votre guilde ou personne. Absent, en combat ou en instance, l'addon suspend annonces et réponses.
