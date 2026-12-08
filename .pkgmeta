@@ -1,0 +1,12 @@
+# CurseForge packager settings (used by the GitHub webhook on each tagged commit).
+package-as: FindMyCrafter
+
+# CurseForge uses this file as the changelog of the uploaded file.
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - tests
+  - README.md
+  - README.fr.md

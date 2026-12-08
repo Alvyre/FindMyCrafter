@@ -1,0 +1,112 @@
+-- FindMyCrafter, Copyright (C) 2026 Romain
+-- This program is free software: you can redistribute it and/or modify it under the terms of
+-- the GNU General Public License as published by the Free Software Foundation, either version 3
+-- of the License, or (at your option) any later version. It comes WITHOUT ANY WARRANTY.
+-- See the LICENSE file.
+
+-- Settings: the player's choices, with defaults and validation (Repository pattern over
+-- FindMyCrafterDB.settings). Every change is published on the EventBus.
+
+local ADDON, NS = ...
+
+-- Languages a crafter can say they speak (game locale codes).
+NS.LANGUAGES = { "enUS", "frFR", "deDE", "esES", "esMX", "itIT", "ptBR", "ruRU", "koKR", "zhCN", "zhTW" }
+
+local function ClientLanguage()
+    local locale = GetLocale and GetLocale() or "enUS"
+    if locale == "enGB" then locale = "enUS" end
+    return locale
+end
+NS.ClientLanguage = ClientLanguage
+
+local DEFAULTS = {
+    isAvailable = true,          -- "Available as a crafter": off hides every profession
+    hiddenProfessions = {},      -- [skillLineID] = true: kept even when isAvailable is off
+    languages = nil,             -- filled with the client language on first load
+    announceIntervalSec = 600,
+    cacheRetentionDays = 10,
+    shareZone = true,            -- zone sent with announces ("around me" filter)
+    collectTradeLinks = true,    -- profession links pasted in chat
+    collectChatAds = true,       -- crafter ads in Trade and General
+    collectGuild = true,         -- guild professions, if the client has the API
+    collectUsedIn = true,        -- profiles shared by the UsedIn addon
+    minimap = { angle = 200, hide = false },
+}
+
+-- Allowed range for numbers, and allowed types for the rest.
+local RULES = {
+    announceIntervalSec = { min = 300, max = 1800 },
+    cacheRetentionDays = { min = 1, max = 60 },
+}
+
+local Settings = NS.Class()
+NS.Settings = Settings
+
+local function Fill(dst, src)
+    for k, v in pairs(src) do
+        if type(v) == "table" then
+            if type(dst[k]) ~= "table" then dst[k] = {} end
+            Fill(dst[k], v)
+        elseif dst[k] == nil then
+            dst[k] = v
+        end
+    end
+end
+
+-- store: the saved table (FindMyCrafterDB.settings); bus: EventBus.
+function Settings:Init(store, bus)
+    self.store = store
+    self.bus = bus
+    Fill(store, DEFAULTS)
+    if type(store.languages) ~= "table" or #store.languages == 0 then
+        store.languages = { ClientLanguage() }
+    end
+    for key, rule in pairs(RULES) do
+        store[key] = self:Clamp(store[key], rule)
+    end
+end
+
+function Settings:Clamp(value, rule)
+    value = tonumber(value) or rule.min
+    return math.max(rule.min, math.min(rule.max, math.floor(value)))
+end
+
+function Settings:Get(key)
+    return self.store[key]
+end
+
+function Settings:Set(key, value)
+    assert(DEFAULTS[key] ~= nil or key == "languages", string.format("unknown setting %s", tostring(key)))
+    if RULES[key] then value = self:Clamp(value, RULES[key]) end
+    self.store[key] = value
+    self.bus:Publish(NS.Events.SETTINGS_CHANGED, key, value)
+end
+
+-- Per-profession availability (kept apart from the global switch).
+function Settings:IsProfessionHidden(id)
+    return self.store.hiddenProfessions[id] == true
+end
+
+function Settings:SetProfessionHidden(id, hidden)
+    self.store.hiddenProfessions[id] = hidden and true or nil
+    self.bus:Publish(NS.Events.SETTINGS_CHANGED, "hiddenProfessions", id)
+end
+
+function Settings:SpeaksLanguage(code)
+    for _, c in ipairs(self.store.languages) do
+        if c == code then return true end
+    end
+    return false
+end
+
+-- Adds or removes a language; at least one language always stays.
+function Settings:SetLanguage(code, spoken)
+    local list = {}
+    for _, c in ipairs(self.store.languages) do
+        if c ~= code then list[#list + 1] = c end
+    end
+    if spoken then list[#list + 1] = code end
+    if #list == 0 then return false end
+    self:Set("languages", list)
+    return true
+end
