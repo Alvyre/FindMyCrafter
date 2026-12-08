@@ -178,5 +178,211 @@ SlashCmdList.FINDMYCRAFTER("probe")
 local probeText = table.concat(PRINTED, "\n")
 check("/fmc probe prints delivery and peers", probeText:find("canal caché", 1, true) ~= nil, #PRINTED)
 
+
+-- 10. Faction -------------------------------------------------------------------------
+local ann = codec:Decode(codec:Encode({ type = "A", languages = { "frFR" }, zone = "", classFile = "MAGE",
+    faction = "H", note = "vos compos; pourboire libre", professions = { [164] = { level = 10, maxLevel = 75 } } })[1])
+check("announce carries faction and cleaned note", ann.faction == "H" and ann.note == "vos compos pourboire libre", ann.note)
+Receive(codec:Encode({ type = "A", languages = { "enUS" }, faction = "H", professions = { [164] = { level = 10 } } })[1], "WHISPER", "Hordie")
+check("other faction announce ignored", dir:Get("Hordie") == nil)
+Receive(codec:Encode({ type = "A", languages = { "enUS" }, faction = "A", note = "free", professions = { [164] = { level = 10 } } })[1], "WHISPER", "Ally")
+check("same faction announce kept with note", dir:Get("Ally") and dir:Get("Ally").faction == "A" and dir:Get("Ally").note == "free")
+SENT = {}
+Receive(codec:Encode({ type = "Q", queryId = 900, kind = "item", value = 2996, faction = "H" })[1], "WHISPER", "Hordie")
+Advance(5)
+check("other faction query not answered", #SentOf("WHISPER", "R") == 0)
+
+-- 11. Messaging lockdown ----------------------------------------------------------------
+PLAYER.lockdown = true
+SENT = {}
+app.queue:Push("B;1", "GUILD", nil, ns.SendQueue.HIGH)
+Advance(3)
+check("nothing sent during messaging lockdown", #SENT == 0)
+PLAYER.lockdown = false
+Advance(3)
+check("queue resumes after lockdown", #SENT == 1)
+
+-- 12. Busy ------------------------------------------------------------------------------
+PLAYER.afk = true
+SENT = {}
+Receive(codec:Encode({ type = "Q", queryId = 901, kind = "item", value = 2996, faction = "A" })[1], "WHISPER", "Ally")
+app.announcer:Announce()
+Advance(5)
+check("busy: no answer and no announce", #SENT == 0)
+PLAYER.afk = false
+
+-- 13. Privacy ---------------------------------------------------------------------------
+app.settings:Set("shareWith", "guild")
+SENT = {}
+Receive(codec:Encode({ type = "Q", queryId = 902, kind = "item", value = 2996 })[1], "WHISPER", "Stranger")
+Advance(5)
+check("guild only: stranger gets no answer", #SentOf("WHISPER", "R") == 0)
+GUILD_ROSTER = { "Mate-Realm" }
+PLAYER.guild = true
+Receive(codec:Encode({ type = "Q", queryId = 903, kind = "item", value = 2996 })[1], "WHISPER", "Mate")
+Advance(5)
+check("guild only: guild mate answered", #SentOf("WHISPER", "R") == 1)
+SENT = {}
+app.announcer:Announce()
+Advance(5)
+check("guild only: announce goes to the guild only", #SentOf("GUILD", "A") == 1 and #SentOf("CHANNEL", "A") == 0 and #SentOf("WHISPER", "A") == 0)
+PLAYER.guild = false
+app.settings:Set("shareWith", "nobody")
+Advance(3)
+check("nobody: bye sent", #SentOf(nil, "B") >= 1)
+app.settings:Set("shareWith", "everyone")
+app.settings:Set("shareWith", "bogus")
+check("invalid share setting refused", app.settings:Get("shareWith") == "everyone")
+
+-- 14. Alts, reagents and cooldowns -----------------------------------------------------
+ADDON_NS.app.characters.store["Altchar"] = { faction = "A", professions = { [171] = { level = 280, maxLevel = 300 } },
+    recipes = { [17187] = { skillLineID = 171, itemID = 12360, name = "Transmute: Arcanite", hasCooldown = true, cooldownEnd = time() + 7200 } } }
+SENT = {}
+Receive(codec:Encode({ type = "Q", queryId = 904, kind = "item", value = 12360 })[1], "WHISPER", "Ally")
+Advance(5)
+check("alts off by default: no answer for an alt recipe", #SentOf("WHISPER", "R") == 0)
+app.settings:Set("answerForAlts", true)
+Receive(codec:Encode({ type = "Q", queryId = 905, kind = "item", value = 12360 })[1], "WHISPER", "Ally")
+Advance(5)
+local altReply = SentOf("WHISPER", "R")[1]
+local ar = altReply and codec:Decode(altReply.text)
+check("alts on: answer names the alt", ar and ar.alt == "Altchar" and ar.level == 280)
+check("cooldown minutes sent", ar and ar.recipes[1].cooldownMinutes == 120, ar and ar.recipes[1].cooldownMinutes)
+app.settings:Set("answerForAlts", false)
+app.characters:SetRecipes(197, { { recipeID = 3908, itemID = 2996, name = "Bolt of Linen Cloth", reagents = { { itemID = 2589, count = 2 } } } })
+SENT = {}
+Receive(codec:Encode({ type = "Q", queryId = 906, kind = "item", value = 2996 })[1], "WHISPER", "Ally")
+Advance(5)
+local g = SentOf("WHISPER", "G")[1]
+local gm = g and codec:Decode(g.text)
+check("reagents sent after the reply", gm and gm.reagents[1].itemID == 2589 and gm.reagents[1].count == 2)
+
+-- 15. Requester gets alt, cooldown and reagents ----------------------------------------
+NOW = NOW + 10
+app.requester:Ask({ kind = "item", value = 12360 })
+Advance(3)
+local q2 = codec:Decode(SentOf(nil, "Q")[#SentOf(nil, "Q")].text)
+Receive(codec:Encode({ type = "R", queryId = q2.queryId, languages = { "frFR" }, skillLineID = 171, level = 300, faction = "A",
+    alt = "Altiste", recipes = { { recipeID = 17187, itemID = 12360, cooldownMinutes = 0 } } })[1], "WHISPER", "Pierre")
+Receive(codec:Encode({ type = "G", queryId = q2.queryId, recipeID = 17187, reagents = { { itemID = 12359, count = 1 } } })[1], "WHISPER", "Pierre")
+local pr
+for _, r in ipairs(app.requester:Results()) do if r.key == "Pierre" then pr = r end end
+check("result keeps alt, cooldown and reagents", pr and pr.alt == "Altiste" and pr.cooldownMinutes == 0 and pr.reagents[1].itemID == 12359)
+
+-- 16. Whisper pre-filled ---------------------------------------------------------------
+ns.Widgets.Whisper("Pierre", "Salut")
+check("whisper opens with text typed, not sent", WHISPER_OPEN.target == "Pierre" and WHISPER_OPEN.text == "Salut")
+
+-- 17. Peers propagation and Battle.net -------------------------------------------------
+Receive(codec:Encode({ type = "N", names = { "Remote One", "Remote Two" } })[1], "WHISPER", "Ally")
+local peers = {}
+for _, n in ipairs(app.presence:Peers()) do peers[n] = true end
+check("names from N join the peers", peers["Remote One"] and peers["Remote Two"])
+BNET_FRIENDS = { { gameAccountID = 77, characterName = "" }, { gameAccountID = 78, characterName = "Buddy" } }
+app.broadcaster:SetMode("whisper")
+SENT, BNET_SENT = {}, {}
+app.announcer:Announce()
+Advance(80)
+check("whisper mode reaches Battle.net friends", #BNET_SENT >= 1 and BNET_SENT[1].id == 77)
+local toBuddy = false
+for _, m in ipairs(SentOf("WHISPER", "A")) do if m.target == "Buddy" then toBuddy = true end end
+check("Battle.net friend with a name gets a normal whisper", toBuddy)
+SENT = {}
+FireEvent("BN_CHAT_MSG_ADDON", "FindMyCrafter", codec:Encode({ type = "Q", queryId = 907, kind = "item", value = 2996 })[1], "WHISPER", 77)
+Advance(5)
+check("hidden Battle.net friend answered through Battle.net", #BNET_SENT >= 1 and BNET_SENT[#BNET_SENT].text:sub(1, 1) == "G" or BNET_SENT[#BNET_SENT].text:sub(1, 1) == "R")
+BNET_FRIENDS = {}
+app.broadcaster:SetMode("channel")
+PLAYER.group = "PARTY"
+app.broadcaster:SetMode("whisper")
+SENT = {}
+app.announcer:Announce()
+Advance(80)
+check("whisper mode copies to the group", #SentOf("PARTY", "A") == 1)
+PLAYER.group = nil
+app.broadcaster:SetMode("channel")
+
+-- 18. Favorites and local block --------------------------------------------------------
+app.contacts:Set("blocked", "Pierre", true)
+SENT = {}
+Receive(codec:Encode({ type = "Q", queryId = 908, kind = "item", value = 2996 })[1], "WHISPER", "Pierre")
+Advance(5)
+check("blocked player's query ignored", #SentOf("WHISPER", "R") == 0)
+local vis = app.mainWindow and true
+app.contacts:Set("favorites", "Pierre", true)
+check("favorite unblocks", not app.contacts:IsBlocked("Pierre") and app.contacts:IsFavorite("Pierre"))
+
+-- 19. Thief reports ---------------------------------------------------------------------
+local rs = app.reports
+local ok, why = rs:Report("Thief", 2)
+check("report refused without a trade", not ok and why == "REPORT_NO_TRADE")
+PLAYER.npc = "Thief"
+FireEvent("TRADE_SHOW")
+SENT = {}
+ok = rs:Report("Thief", 2)
+Advance(5)
+local sm = SentOf(nil, "S")[1]
+check("report sent after a trade", ok and sm and codec:Decode(sm.text).reports[1].target == "Thief")
+check("second report on the same player refused", select(2, rs:Report("Thief", 1)) == "REPORT_ALREADY")
+local today = math.floor(time() / 86400)
+local function reportFrom(author, target, reason)
+    Receive(codec:Encode({ type = "S", reports = { { target = target, reason = reason or 1, day = today } } })[1], "WHISPER", author)
+end
+reportFrom("New1", "Scammer"); reportFrom("New2", "Scammer"); reportFrom("New3", "Scammer")
+check("authors seen for less than 3 days weigh nothing", rs:Score("Scammer") == 0 and not rs:IsBlacklisted("Scammer"))
+NOW = NOW + 4 * 86400
+check("after 3 days their reports count", rs:Score("Scammer") == 3 and rs:IsBlacklisted("Scammer"))
+SENT = {}
+Receive(codec:Encode({ type = "Q", queryId = 909, kind = "item", value = 2996 })[1], "WHISPER", "Scammer")
+Advance(5)
+check("blacklisted player's query ignored", #SentOf("WHISPER", "R") == 0)
+Receive(codec:Encode({ type = "D", code = 1 })[1], "WHISPER", "Scammer")
+check("blacklisted player can still contest", app.reportRepository:Dispute("Scammer") == 1)
+app.contacts:Set("trusted", "Scammer", true)
+check("trust anyway lifts the blacklist", not rs:IsBlacklisted("Scammer"))
+app.contacts:Set("trusted", "Scammer", false)
+Receive(codec:Encode({ type = "U", target = "Scammer" })[1], "WHISPER", "New1")
+check("withdrawn report no longer counts", rs:Score("Scammer") == 2 and not rs:IsBlacklisted("Scammer"))
+app.contacts:Set("favorites", "New2", true)
+check("a favorite's report weighs double", rs:Score("Scammer") == 3)
+app.contacts:Set("blocked", "New2", true)
+check("a blocked author's report weighs nothing", rs:Score("Scammer") == 1)
+NOW = NOW + 31 * 86400
+check("reports expire after 30 days", rs:Score("Scammer") == 0)
+today = math.floor(time() / 86400)
+reportFrom("New4", "Alvyre", 3)
+check("reports about me are summarized", select(1, rs:Summary("Alvyre")) == 1)
+
+-- 20. Watch list and trade alert -------------------------------------------------------
+app.watchList:Set(14154, true)
+app.toast.lastText = nil
+Receive(codec:Encode({ type = "R", queryId = 1, languages = {}, skillLineID = 197, level = 1, recipes = {} })[1], "WHISPER", "Nobody")
+dir:Observe({ key = "Watcher", name = "Watcher", source = "addon", knownItems = { [14154] = 197 } })
+check("watched item: alert when its crafter shows up", app.toast.lastText ~= nil and app.toast.lastText:find("Watcher", 1, true) ~= nil, app.toast.lastText)
+app.toast.lastText = nil
+local alerted = app.tradeAlert:Check("WTB |cff1eff00|Hitem:2996::::|h[Bolt]|h|r please", "Buyer")
+check("trade alert for an item we craft", alerted == 2996 and app.toast.lastText ~= nil)
+check("trade alert ignores sellers", app.tradeAlert:Check("WTS |cff1eff00|Hitem:2996::::|h[Bolt]|h|r", "Seller") == nil)
+
+-- 21. Tooltip, autocomplete, demo ------------------------------------------------------
+local tip = { lines = {} }
+function tip:AddLine(t) table.insert(self.lines, t) end
+app.tooltipHook:AddLines(tip, 14154)
+check("tooltip lists who can craft", #tip.lines >= 1 and tip.lines[#tip.lines]:find("Watcher", 1, true) ~= nil, tip.lines[1])
+local sugg = app.autocomplete:Suggest("item 29")
+check("autocomplete suggests our recipes", #sugg >= 1 and sugg[1].query.kind == "item")
+check("demo adds crafters", app.demo:Toggle() == true and dir:Get("Demo Aline") ~= nil)
+check("demo removes them", app.demo:Toggle() == false and dir:Get("Demo Aline") == nil)
+
+
+-- 22. Artisan Network users -----------------------------------------------------------
+FireEvent("CHAT_MSG_ADDON", "ArtisanNet", "H^1.4.0^A^abc^0^" .. B.Encode(197) .. "." .. B.Encode(250) .. "." .. B.Encode(300) .. "^PRIEST^60^s1^0^1^A^your mats", "GUILD", "Artie")
+local artie = dir:Get("Artie")
+check("Artisan Network hello lists its user", artie and artie.source == "artisanNet" and artie.professions[197].level == 250 and artie.note == "your mats")
+FireEvent("CHAT_MSG_ADDON", "ArtisanNet", "H^1.4.0^N^^0^^PRIEST^60^s1^0^1^A^", "GUILD", "Hidden")
+check("Artisan Network user sharing with nobody ignored", dir:Get("Hidden") == nil)
+FireEvent("CHAT_MSG_ADDON", "ArtisanNet", "H^1.4.0^A^abc^0^" .. B.Encode(164) .. ".a.b^ROGUE^60^s1^0^1^H^", "WHISPER", "Hordeart")
+check("Artisan Network user of the other faction ignored", dir:Get("Hordeart") == nil)
+
 table.insert(results, string.format("%d failed", failed))
 return table.concat(results, "\n") .. "\n"

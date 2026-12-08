@@ -18,6 +18,8 @@ NS.ChannelPresence = ChannelPresence
 local LIST_REFRESH = 300   -- seconds between two member lists
 local LIST_HIDE = 5        -- a list reply within this delay after asking is ours: hidden
 local MAX_PEERS = 500
+local MAX_REMOTE = 200
+local REMOTE_TTL = 3600
 
 function ChannelPresence:Init(bus, gateway, identity)
     self.bus = bus
@@ -25,6 +27,7 @@ function ChannelPresence:Init(bus, gateway, identity)
     self.identity = identity
     self.peers = {}          -- name as the game gives it -> list generation it was seen in
     self.generation = 0
+    self.remote = {}         -- name -> GetTime() until which it is kept
     self.listAsked = nil
     self.ticker = nil
     bus:Subscribe(NS.Events.CHANNEL_STATE_CHANGED, function(state) self:OnChannelState(state) end)
@@ -81,11 +84,32 @@ function ChannelPresence:Count()
     return n
 end
 
--- Peer names, in no particular order.
+-- Peer names, in no particular order: channel members, then names other users told
+-- us about (still fresh).
 function ChannelPresence:Peers()
-    local list = {}
-    for name in pairs(self.peers) do list[#list + 1] = name end
+    local list, seen = {}, {}
+    for name in pairs(self.peers) do
+        list[#list + 1] = name
+        seen[name] = true
+    end
+    local now = GetTime()
+    for name, until_ in pairs(self.remote) do
+        if until_ < now then
+            self.remote[name] = nil
+        elseif not seen[name] then
+            list[#list + 1] = name
+        end
+    end
     return list
+end
+
+-- A name another FindMyCrafter user gave us (N message): kept REMOTE_TTL seconds.
+function ChannelPresence:AddRemote(name)
+    if not Readable(name) or self.identity:IsMe(name) then return end
+    local count = 0
+    for _ in pairs(self.remote) do count = count + 1 end
+    if self.remote[name] == nil and count >= MAX_REMOTE then return end
+    self.remote[name] = GetTime() + REMOTE_TTL
 end
 
 -- seen: list generation (number) or true for a join notice.

@@ -6,7 +6,7 @@
 ## Notes-esES: Directorio de artesanos compartido entre todos los jugadores con el addon. Pide un objeto y los artesanos disponibles responden.
 ## Notes-esMX: Directorio de artesanos compartido entre todos los jugadores con el addon. Pide un objeto y los artesanos disponibles responden.
 ## Author: Romain
-## Version: 0.1.0
+## Version: 0.2.0
 ## SavedVariables: FindMyCrafterDB
 ## IconTexture: Interface\Icons\INV_Misc_Book_11
 ## AddonCompartmentFunc: FindMyCrafter_OnAddonCompartmentClick
@@ -19,6 +19,9 @@ Data\ProfessionCatalog.lua
 Data\Settings.lua
 Data\CharacterRepository.lua
 Data\DirectoryRepository.lua
+Data\ContactsRepository.lua
+Data\WatchList.lua
+Data\ReportRepository.lua
 
 Platform\PlayerIdentity.lua
 Platform\Capabilities.lua
@@ -29,6 +32,7 @@ Platform\Readers\ClassicRecipeReader.lua
 Platform\AddonTransport.lua
 Platform\ChannelGateway.lua
 Platform\ChannelPresence.lua
+Platform\BattleNetFriends.lua
 
 Network\Base36.lua
 Network\MessageCodec.lua
@@ -39,12 +43,19 @@ Network\Handlers\AnnounceHandler.lua
 Network\Handlers\QueryHandler.lua
 Network\Handlers\ReplyHandler.lua
 Network\Handlers\ByeHandler.lua
+Network\Handlers\ReagentsHandler.lua
+Network\Handlers\PeersHandler.lua
 
 Services\AvailabilityPolicy.lua
 Services\ProfileScanner.lua
 Services\AnnouncerService.lua
 Services\RequesterService.lua
 Services\ResponderService.lua
+Services\ReportService.lua
+Services\TradeAlertService.lua
+Services\WatchService.lua
+Services\DemoService.lua
+Services\AutocompleteIndex.lua
 
 Collectors\Collector.lua
 Collectors\CollectorRegistry.lua
@@ -52,8 +63,11 @@ Collectors\TradeLinkCollector.lua
 Collectors\ChatAdCollector.lua
 Collectors\GuildCollector.lua
 Collectors\UsedInBridgeCollector.lua
+Collectors\ArtisanNetworkCollector.lua
 
 UI\Widgets.lua
+UI\Toast.lua
+UI\Presenters\CrafterActions.lua
 UI\Presenters\CrafterRowFormatter.lua
 UI\Presenters\SearchPresenter.lua
 UI\Presenters\DirectoryPresenter.lua
@@ -62,5 +76,7 @@ UI\SearchView.lua
 UI\DirectoryView.lua
 UI\SettingsPanel.lua
 UI\MinimapButton.lua
+UI\TooltipHook.lua
+UI\DataBroker.lua
 
 Bootstrap.lua

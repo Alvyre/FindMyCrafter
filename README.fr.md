@@ -6,29 +6,34 @@
 
 Addon pour **World of Warcraft: Forever**, inspiré du livre des artisans de Dofus. Chaque joueur qui l'installe rejoint un annuaire commun : ses métiers, ses niveaux et ses recettes deviennent visibles pour tous les autres, guilde ou pas.
 
-> **Version draft (0.1.0).** Le code passe les tests hors jeu mais n'a pas encore tourné en jeu. Voir [À vérifier en jeu](#à-vérifier-en-jeu).
+> **Version draft (0.2.0).** Le code passe les tests hors jeu mais n'a pas encore tourné en jeu. Voir [À vérifier en jeu](#à-vérifier-en-jeu).
 
 ## Fonctions
 
-- **Rechercher un artisan** : `/fmc` ouvre la fenêtre. Dans l'onglet « Rechercher », faites Maj+clic sur un objet ou une recette, ou tapez une partie de son nom. Les artisans disponibles qui connaissent la recette répondent en quelques secondes. Chaque ligne montre leur nom, leurs langues, leur métier et un bouton « Chuchoter ».
-- **Annuaire** : l'onglet « Annuaire » liste les artisans connus, avec des filtres par métier, niveau minimum, langue, zone, artisans vérifiés et vus récemment.
-- **Disponibilité** : un interrupteur général « Disponible en tant qu'artisan » et une case par métier. L'interrupteur coupé, vous disparaissez de l'annuaire des autres et ne répondez plus à aucune demande. Vos choix par métier restent enregistrés.
+- **Rechercher un artisan** : `/fmc` ouvre la fenêtre. Dans l'onglet « Rechercher », faites Maj+clic sur un objet ou une recette, ou tapez une partie de son nom : des suggestions apparaissent pendant la frappe. Les artisans disponibles qui connaissent la recette répondent en quelques secondes. Chaque ligne montre leur nom, leurs langues, leur métier, le temps de recharge de la recette et un bouton « Chuchoter » qui prépare le message avec le lien, sans l'envoyer. L'infobulle d'une ligne liste les composants, avec ce que vous avez en sacs et en banque. « Recette rare » signale un objet que seuls un ou deux artisans savent faire.
+- **Surveiller** : sur une recherche d'objet, le bouton « Surveiller » vous alerte quand un artisan de cet objet se montre.
+- **Annuaire** : l'onglet « Annuaire » liste les artisans connus, avec des filtres par métier, niveau minimum, langue, zone, artisans vérifiés, vus récemment et favoris. Seuls les artisans de votre faction apparaissent.
+- **Clic droit sur un artisan** : favori (en tête de liste), bloquer (caché partout, ses demandes ignorées), signaler un voleur.
+- **Infobulles** : l'infobulle d'un objet indique quels artisans connus et quels personnages de votre compte savent le fabriquer.
+- **Disponibilité** : un interrupteur général et une case par métier. « Partager mes métiers avec » choisit tout le monde (par défaut), votre guilde ou personne. Absent, en combat ou en instance, l'addon suspend annonces et réponses.
+- **Autres personnages** (désactivé par défaut) : l'addon répond aussi avec les recettes de vos autres personnages du même royaume et de la même faction, avec leur nom.
+- **Note d'artisan** : `/fmc note vos compos, pourboire libre` joint 40 caractères à vos annonces.
+- **Alerte Commerce** : quand quelqu'un demande dans Commerce ou Général un objet que vous savez faire, une alerte propose de lui chuchoter.
 - **Langues** : cochez les langues que vous parlez. Par défaut, celle de votre client.
-- **Recettes** : ouvrez une fois chaque fenêtre de métier pour que l'addon lise vos recettes.
-- **Artisans sans l'addon** (une option chacun) : liens de métier collés dans le chat, annonces dans Commerce et Général, métiers de la guilde, profils de l'addon UsedIn. L'annuaire marque ces artisans « non vérifiés » et ne les retransmet jamais.
-- **Bouton de minicarte** : clic gauche ouvre la fenêtre, clic droit les paramètres.
+- **Recettes** : ouvrez une fois chaque fenêtre de métier pour que l'addon lise vos recettes, leurs composants et leurs temps de recharge.
+- **Artisans sans FindMyCrafter** (une option chacun) : liens de métier collés dans le chat, annonces dans Commerce et Général, métiers de la guilde, profils de l'addon UsedIn, utilisateurs de l'addon Artisan Network. L'annuaire marque les trois premières sources « non vérifiées » et ne retransmet jamais ces artisans.
+- **Bouton de minicarte** : clic gauche ouvre la fenêtre, clic droit les paramètres. Titan Panel, ElvUI et les autres barres LibDataBroker affichent le même bouton si une autre addon charge LibDataBroker.
 
-## Commandes
+## Signaler un voleur
 
-| Commande | Effet |
-|---|---|
-| `/fmc` (ou `/findmycrafter`, `/artisans`) | Ouvre ou ferme la fenêtre |
-| `/fmc options` | Paramètres |
-| `/fmc probe` | Diagnostic : API présentes, canal, mode d'envoi, joueurs sur le canal, recettes lues |
-| `/fmc echo` | Reteste si le canal caché livre les messages |
-| `/fmc announce` | Envoie votre annonce tout de suite |
-| `/fmc purge` | Vide l'annuaire local |
-| `/fmc debug` | Messages de débogage |
+Après un échange qui a mal tourné (composants gardés, objet non livré, paiement non versé), faites clic droit sur le joueur ou tapez `/fmc report Nom 1|2|3`. Les règles limitent les abus :
+
+- vous ne pouvez signaler qu'un joueur avec qui vous avez ouvert une fenêtre d'échange ces 7 derniers jours, une seule fois, et 10 signalements actifs au plus ;
+- un signalement compte seulement s'il vient de son auteur, jamais d'un relais ;
+- un auteur vu depuis moins de 3 jours ou bloqué ne compte pas, un favori compte double ;
+- à partir de 3 signalements pondérés (réglable), le joueur porte une marque rouge dans l'annuaire, disparaît des résultats et ses demandes restent sans réponse ; « Faire confiance malgré tout » lève ce blocage pour vous ;
+- un signalement expire 30 jours après l'échange ;
+- le joueur signalé voit le nombre et les motifs, jamais les auteurs, et peut répondre avec `/fmc dispute 1` (je conteste) ou `2` (litige réglé).
 
 ## Fonctionnement
 
@@ -38,9 +43,9 @@ Depuis novembre 2026, Forever accepte les messages d'addon envoyés sur un canal
 
 1. Au démarrage, il envoie un message test sur le canal et attend son propre écho 15 secondes.
 2. Si l'écho revient, tout passe par le canal (un message pour tout le monde).
-3. Sinon, le canal sert seulement à savoir qui a l'addon. Les annonces et les demandes partent en chuchotement vers ces joueurs (40 au plus par envoi, les artisans utiles d'abord), plus une copie à la guilde.
+3. Sinon, le canal sert seulement à savoir qui a l'addon. Les annonces et les demandes partent en chuchotement vers ces joueurs et vers les utilisateurs entendus dans l'heure (40 au plus par envoi, les artisans utiles d'abord), avec une copie à la guilde, au groupe et aux amis Battle.net. Chaque utilisateur transmet aux nouveaux venus les noms des autres utilisateurs qu'il connaît.
 
-Les réponses arrivent toujours en chuchotement. Rien ne part en instance. Toutes les 10 minutes, chaque artisan disponible renvoie ses métiers. L'annuaire garde un artisan 10 jours après sa dernière annonce (réglable de 1 à 60).
+Les réponses arrivent toujours en chuchotement. Rien ne part en instance ni pendant le verrouillage de la messagerie (boss, JcJ). Les messages de l'autre faction sont ignorés. Toutes les 10 minutes, chaque artisan disponible renvoie ses métiers. L'annuaire garde un artisan 10 jours après sa dernière annonce (réglable de 1 à 60).
 
 ## À vérifier en jeu
 

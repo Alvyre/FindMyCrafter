@@ -55,3 +55,26 @@ function LinkParser:TradeLinks(text)
     end
     return links
 end
+
+-- Clickable link of an item, or its name, or "item:<id>" while the client loads it.
+function LinkParser.ItemLink(itemID)
+    local info = C_Item and C_Item.GetItemInfo
+    local _, link = info and info(itemID)
+    if type(link) == "string" then return link end
+    local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(itemID)
+    return name and string.format("[%s]", name) or string.format("item:%d", itemID)
+end
+
+function LinkParser.SpellLink(spellID)
+    local link = C_Spell and C_Spell.GetSpellLink and C_Spell.GetSpellLink(spellID)
+    if type(link) == "string" then return link end
+    local name = C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(spellID)
+    return name and string.format("[%s]", name) or string.format("spell:%d", spellID)
+end
+
+-- What a query asks for, as text for a whisper: a link, or the searched words.
+function LinkParser.QueryText(query)
+    if query.kind == "item" then return LinkParser.ItemLink(query.value) end
+    if query.kind == "spell" then return LinkParser.SpellLink(query.value) end
+    return tostring(query.value)
+end

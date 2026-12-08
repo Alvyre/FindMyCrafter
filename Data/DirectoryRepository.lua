@@ -7,7 +7,7 @@
 -- DirectoryRepository: the crafters we know about, whatever the source (Repository over
 -- FindMyCrafterDB.directory). Every source sends the same "observation" shape:
 --
---   { key, name, classFile, source, languages, zone,
+--   { key, name, classFile, source, languages, zone, faction, note, demo,
 --     professions = { [skillLineID] = { level, maxLevel } },
 --     knownSpells = { [recipeID] = skillLineID },
 --     knownItems  = { [itemID] = skillLineID or 0 },
@@ -19,7 +19,7 @@
 local ADDON, NS = ...
 
 -- Trust of each source. 3 = the player runs FindMyCrafter or UsedIn and sent it themselves.
-NS.SOURCES = { addon = 3, usedIn = 3, tradeLink = 2, guild = 2, chat = 1 }
+NS.SOURCES = { addon = 3, usedIn = 3, artisanNet = 3, tradeLink = 2, guild = 2, chat = 1 }
 NS.VERIFIED_TRUST = 3
 
 local MAX_ENTRIES = 1000
@@ -109,9 +109,11 @@ function DirectoryRepository:Observe(obs)
     if e and e.optedOut and obs.source ~= "addon" then return false end
     if not e then
         if not self:MakeRoom(trust) then return false end
-        e = { professions = {}, knownSpells = {}, knownItems = {} }
+        e = { professions = {}, knownSpells = {}, knownItems = {}, firstSeen = self.clock() }
         self.store[obs.key] = e
     end
+    e.firstSeen = e.firstSeen or self.clock()
+    if obs.demo then e.demo = true end
 
     local now = self.clock()
     local outranked = e.source and Trust(e.source) > trust and not e.optedOut
@@ -119,12 +121,14 @@ function DirectoryRepository:Observe(obs)
     e.lastSeen = now
     if obs.zone and obs.zone ~= "" then e.zone = obs.zone end
     if obs.classFile then e.classFile = obs.classFile end
+    if obs.faction and obs.faction ~= "N" then e.faction = obs.faction end
     MergeKnown(e.knownSpells, obs.knownSpells)
     MergeKnown(e.knownItems, obs.knownItems)
     if not outranked then
         e.source = obs.source
         e.optedOut = nil
         if obs.languages and #obs.languages > 0 then e.languages = obs.languages end
+        if obs.note ~= nil then e.note = obs.note ~= "" and obs.note or nil end
         local profs = CleanProfessions(obs.professions)
         if obs.replaceProfessions then
             e.professions = profs
@@ -145,11 +149,12 @@ function DirectoryRepository:MarkOptedOut(key)
     self.bus:Publish(NS.Events.DIRECTORY_UPDATED, key)
 end
 
+-- Drops entries not seen for `days` days, and demo entries (never kept across sessions).
 function DirectoryRepository:Prune(days)
     local limit = self.clock() - days * 86400
     local removed = 0
     for key, e in pairs(self.store) do
-        if (e.lastSeen or 0) < limit then
+        if (e.lastSeen or 0) < limit or e.demo then
             self.store[key] = nil
             removed = removed + 1
         end
@@ -182,6 +187,12 @@ local function Matches(e, f, now)
         if best < f.minLevel then return false end
     end
     return true
+end
+
+-- Entries that know an item (kind "item") or a recipe (kind "spell"): list of { key, entry }.
+function DirectoryRepository:CraftersOf(kind, id)
+    local filter = kind == "item" and { itemID = id } or { spellID = id }
+    return self:Query(filter)
 end
 
 -- filter: { skillLineID, minLevel, language, zone, verifiedOnly, recentSeconds, itemID, spellID }.

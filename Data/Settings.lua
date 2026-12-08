@@ -30,14 +30,31 @@ local DEFAULTS = {
     collectChatAds = true,       -- crafter ads in Trade and General
     collectGuild = true,         -- guild professions, if the client has the API
     collectUsedIn = true,        -- profiles shared by the UsedIn addon
+    collectArtisanNet = true,    -- hello messages of the Artisan Network addon
     minimap = { angle = 200, hide = false },
+    shareWith = "everyone",      -- who sees us and gets answers: everyone | guild | nobody
+    answerForAlts = false,       -- answer with the recipes of our other characters too
+    autoBusy = true,             -- AFK, in combat or in an instance: no announce, no answer
+    crafterNote = "",            -- short terms sent with announces ("your mats, free")
+    showTooltip = true,          -- "Who can craft" lines in item tooltips
+    tradeAlert = true,           -- toast when Trade asks for something we can craft
+    watchAlert = true,           -- toast when a crafter of a watched item shows up
+    reportsEnabled = true,       -- shared thief reports
+    reportThreshold = 3,         -- weighted reports that blacklist a player
 }
 
 -- Allowed range for numbers, and allowed types for the rest.
 local RULES = {
     announceIntervalSec = { min = 300, max = 1800 },
     cacheRetentionDays = { min = 1, max = 60 },
+    reportThreshold = { min = 1, max = 10 },
 }
+
+-- Allowed values for the settings that are a choice.
+local CHOICES = {
+    shareWith = { everyone = true, guild = true, nobody = true },
+}
+local MAX_NOTE = 40
 
 local Settings = NS.Class()
 NS.Settings = Settings
@@ -64,6 +81,9 @@ function Settings:Init(store, bus)
     for key, rule in pairs(RULES) do
         store[key] = self:Clamp(store[key], rule)
     end
+    for key, allowed in pairs(CHOICES) do
+        if not allowed[store[key]] then store[key] = DEFAULTS[key] end
+    end
 end
 
 function Settings:Clamp(value, rule)
@@ -78,6 +98,8 @@ end
 function Settings:Set(key, value)
     assert(DEFAULTS[key] ~= nil or key == "languages", string.format("unknown setting %s", tostring(key)))
     if RULES[key] then value = self:Clamp(value, RULES[key]) end
+    if CHOICES[key] and not CHOICES[key][value] then return end
+    if key == "crafterNote" then value = NS.MessageCodec.CleanText(value, MAX_NOTE) end
     self.store[key] = value
     self.bus:Publish(NS.Events.SETTINGS_CHANGED, key, value)
 end

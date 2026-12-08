@@ -24,5 +24,6 @@ function AnnounceHandler:Handle(msg, context)
     self.bus:Publish(NS.Events.CRAFTER_OBSERVED, {
         key = context.sender, name = context.name, source = "addon", classFile = msg.classFile,
         languages = msg.languages, zone = msg.zone, professions = professions, replaceProfessions = true,
+        faction = msg.faction, note = msg.note,
     })
 end

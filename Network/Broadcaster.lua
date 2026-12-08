@@ -22,8 +22,12 @@ Broadcaster.WHISPER = "whisper"
 
 local ECHO_TIMEOUT = 15
 local MAX_FANOUT = 40
+local RECENT_PEER = 3600     -- addon users seen within this delay are whispered too
 
--- deps: { bus, transport, queue, codec, presence, identity, directory, prefix }
+Broadcaster.EVERYONE = "everyone"
+Broadcaster.GUILD = "guild"
+
+-- deps: { bus, transport, queue, codec, presence, identity, directory, bnet, prefix }
 function Broadcaster:Init(deps)
     for k, v in pairs(deps) do self[k] = v end
     self.mode = Broadcaster.WHISPER
@@ -67,11 +71,30 @@ function Broadcaster:OnMessage(text, chatType, sender)
     end
 end
 
+-- Names to whisper: channel members and names other users gave us, plus addon users
+-- heard from lately (guild, group, Battle.net, other channels).
+function Broadcaster:Candidates()
+    local names, seen = {}, {}
+    local function add(name)
+        local key = name and self.identity:Normalize(name)
+        if key and not seen[key] and not self.identity:IsMe(name) then
+            seen[key] = true
+            names[#names + 1] = name
+        end
+    end
+    for _, name in ipairs(self.presence:Peers()) do add(name) end
+    local limit = time() - RECENT_PEER
+    for _, row in ipairs(self.directory:Query({ verifiedOnly = true })) do
+        if row.entry.source == "addon" and (row.entry.lastSeen or 0) >= limit then add(row.key) end
+    end
+    return names
+end
+
 -- Peers to whisper, best first: crafters already known through the addon, then the
 -- others. `preferred(entry)` may favour some (e.g. crafters of the asked profession).
 function Broadcaster:Targets(preferred)
     local scored = {}
-    for _, name in ipairs(self.presence:Peers()) do
+    for _, name in ipairs(self:Candidates()) do
         local key = self.identity:Normalize(name)
         local e = key and self.directory:Get(key)
         local score = 0
@@ -88,15 +111,34 @@ function Broadcaster:Targets(preferred)
     return out
 end
 
--- texts: encoded strings; priority: SendQueue priority; preferred: see Targets.
-function Broadcaster:Broadcast(texts, priority, preferred)
+local function GroupChannel()
+    if IsInRaid and IsInRaid() then return "RAID" end
+    if IsInGroup and IsInGroup() then return "PARTY" end
+    return nil
+end
+
+-- texts: encoded strings; priority: SendQueue priority; preferred: see Targets;
+-- scope: EVERYONE (default) or GUILD (privacy setting "guild only").
+function Broadcaster:Broadcast(texts, priority, preferred, scope)
+    local inGuild = IsInGuild and IsInGuild()
+    if scope == Broadcaster.GUILD then
+        if inGuild then self.queue:PushAll(texts, "GUILD", nil, priority) end
+        return
+    end
     if self.mode == Broadcaster.CHANNEL then
         self.queue:PushAll(texts, "CHANNEL", nil, priority)
         return
     end
-    if IsInGuild and IsInGuild() then self.queue:PushAll(texts, "GUILD", nil, priority) end
+    if inGuild then self.queue:PushAll(texts, "GUILD", nil, priority) end
+    local group = GroupChannel()
+    if group then self.queue:PushAll(texts, group, nil, priority) end
+    local sent = {}
     for _, name in ipairs(self:Targets(preferred)) do
+        sent[name] = true
         self.queue:PushAll(texts, "WHISPER", name, priority)
+    end
+    for _, target in ipairs(self.bnet and self.bnet:Targets() or {}) do
+        if not sent[target] then self.queue:PushAll(texts, "WHISPER", target, priority) end
     end
 end
 

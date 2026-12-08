@@ -21,6 +21,20 @@ function ClassicRecipeReader:IsAvailable()
     return GetNumTradeSkills ~= nil and GetTradeSkillInfo ~= nil and GetTradeSkillLine ~= nil
 end
 
+local MAX_REAGENTS = 8
+
+local function Reagents(index)
+    local out = {}
+    if not (GetTradeSkillNumReagents and GetTradeSkillReagentInfo and GetTradeSkillReagentItemLink) then return out end
+    for j = 1, math.min(GetTradeSkillNumReagents(index) or 0, MAX_REAGENTS) do
+        local _, _, count = GetTradeSkillReagentInfo(index, j)
+        local link = GetTradeSkillReagentItemLink(index, j)
+        local itemID = link and tonumber(link:match("item:(%d+)"))
+        if itemID then out[#out + 1] = { itemID = itemID, count = tonumber(count) or 1 } end
+    end
+    return out
+end
+
 function ClassicRecipeReader:Read()
     local name, level, maxLevel = GetTradeSkillLine()
     local skillLineID = type(name) == "string" and self.catalog:NameIndex()[name:lower()]
@@ -40,7 +54,10 @@ function ClassicRecipeReader:Read()
             local recipeID = recipeLink and tonumber(recipeLink:match("enchant:(%d+)") or recipeLink:match("spell:(%d+)"))
             local itemID = itemLink and tonumber(itemLink:match("item:(%d+)")) or 0
             if recipeID then
-                recipes[#recipes + 1] = { recipeID = recipeID, itemID = itemID, name = recipeName }
+                local cooldown = GetTradeSkillCooldown and GetTradeSkillCooldown(i)
+                recipes[#recipes + 1] = { recipeID = recipeID, itemID = itemID, name = recipeName,
+                    reagents = Reagents(i), hasCooldown = cooldown ~= nil or nil,
+                    cooldownEnd = cooldown and cooldown > 0 and time() + math.floor(cooldown) or 0 }
             end
         end
     end

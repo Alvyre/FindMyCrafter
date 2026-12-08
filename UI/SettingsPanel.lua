@@ -42,6 +42,19 @@ function SettingsPanel:Slider(variable, label, tooltip, min, max, step, getter, 
     Settings.CreateSlider(self.category, setting, options, tooltip)
 end
 
+-- choices: list of { value, label }. Falls back to nothing if the client has no dropdown.
+function SettingsPanel:Dropdown(variable, label, tooltip, choices, getter, setter)
+    if not (Settings.CreateDropdown and Settings.CreateControlTextContainer) then return end
+    local setting = Settings.RegisterProxySetting(self.category, string.format("FindMyCrafter_%s", variable),
+        Settings.VarType.String, label, getter(), getter, setter)
+    local function options()
+        local container = Settings.CreateControlTextContainer()
+        for _, c in ipairs(choices) do container:Add(c.value, c.label) end
+        return container:GetData()
+    end
+    pcall(Settings.CreateDropdown, self.category, setting, options, tooltip)
+end
+
 function SettingsPanel:Section(title)
     if self.layout and CreateSettingsListSectionHeaderInitializer then
         self.layout:AddInitializer(CreateSettingsListSectionHeaderInitializer(title))
@@ -66,6 +79,13 @@ function SettingsPanel:Build()
             function() return not s:IsProfessionHidden(id) end,
             function(v) s:SetProfessionHidden(id, not v) end)
     end
+    self:Dropdown("shareWith", L.OPT_SHARE_WITH, L.OPT_SHARE_WITH_DESC, {
+        { value = "everyone", label = L.SHARE_everyone },
+        { value = "guild", label = L.SHARE_guild },
+        { value = "nobody", label = L.SHARE_nobody },
+    }, function() return s:Get("shareWith") end, function(v) s:Set("shareWith", v) end)
+    self:Flag("autoBusy", L.OPT_AUTO_BUSY, L.OPT_AUTO_BUSY_DESC)
+    self:Flag("answerForAlts", L.OPT_ALTS, L.OPT_ALTS_DESC)
     self:Flag("shareZone", L.OPT_SHARE_ZONE, L.OPT_SHARE_ZONE_DESC)
     self:Slider("announceMinutes", L.OPT_ANNOUNCE, L.OPT_ANNOUNCE_DESC, 5, 30, 1,
         function() return math.floor(s:Get("announceIntervalSec") / 60) end,
@@ -88,7 +108,18 @@ function SettingsPanel:Build()
         function() return s:Get("cacheRetentionDays") end,
         function(v) s:Set("cacheRetentionDays", v) end)
 
+    self:Section(L.OPT_SECTION_ALERTS)
+    self:Flag("tradeAlert", L.OPT_TRADE_ALERT, L.OPT_TRADE_ALERT_DESC)
+    self:Flag("watchAlert", L.OPT_WATCH_ALERT, L.OPT_WATCH_ALERT_DESC)
+
+    self:Section(L.OPT_SECTION_REPORTS)
+    self:Flag("reportsEnabled", L.OPT_REPORTS, L.OPT_REPORTS_DESC)
+    self:Slider("reportThreshold", L.OPT_REPORT_THRESHOLD, L.OPT_REPORT_THRESHOLD_DESC, 1, 10, 1,
+        function() return s:Get("reportThreshold") end,
+        function(v) s:Set("reportThreshold", v) end)
+
     self:Section(L.OPT_SECTION_DISPLAY)
+    self:Flag("showTooltip", L.OPT_TOOLTIP, L.OPT_TOOLTIP_DESC)
     self:Checkbox("minimap", L.OPT_MINIMAP, nil,
         function() return not s:Get("minimap").hide end,
         function(v)

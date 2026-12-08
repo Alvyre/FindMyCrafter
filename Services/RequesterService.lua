@@ -17,7 +17,7 @@ local COOLDOWN = 5
 local MAX_QUERY_ID = 36 ^ 4 - 1
 local MAX_RECIPES_PER_RESULT = 20
 
--- deps: { bus, codec, broadcaster, directory, clock }
+-- deps: { bus, codec, broadcaster, directory, identity, clock }
 function RequesterService:Init(deps)
     for k, v in pairs(deps) do self[k] = v end
     self.clock = self.clock or GetTime
@@ -42,7 +42,8 @@ function RequesterService:Ask(query)
     self.current = { queryId = math.random(1, MAX_QUERY_ID), query = query, results = {} }
     self:AddKnownCrafters()
     self.bus:Publish(NS.Events.QUERY_STARTED, query)
-    local texts = self.codec:Encode({ type = "Q", queryId = self.current.queryId, kind = query.kind, value = query.value })
+    local texts = self.codec:Encode({ type = "Q", queryId = self.current.queryId, kind = query.kind, value = query.value,
+        faction = self.identity:MyFaction() })
     self.broadcaster:Broadcast(texts, NS.SendQueue.HIGH, function(e) return self:KnowsAsked(e) end)
     self:PublishResults()
     return true
@@ -87,20 +88,32 @@ function RequesterService:OnReply(msg, context)
     result.source = "addon"
     result.answered = true
     result.lastSeen = time()
+    result.alt = msg.alt
 
     local knownSpells, knownItems = {}, {}
     for _, r in ipairs(msg.recipes) do
         if #result.recipes < MAX_RECIPES_PER_RESULT then result.recipes[#result.recipes + 1] = r end
+        if r.cooldownMinutes then result.cooldownMinutes = math.min(result.cooldownMinutes or r.cooldownMinutes, r.cooldownMinutes) end
         knownSpells[r.recipeID] = msg.skillLineID
         if r.itemID > 0 then knownItems[r.itemID] = msg.skillLineID end
     end
     local entry = self.directory:Get(context.sender)
     result.classFile = entry and entry.classFile or result.classFile
     self.bus:Publish(NS.Events.CRAFTER_OBSERVED, {
-        key = context.sender, name = context.name, source = "addon", languages = msg.languages,
+        key = context.sender, name = context.name, source = "addon", languages = msg.languages, faction = msg.faction,
         professions = { [msg.skillLineID] = { level = msg.level } },
         knownSpells = knownSpells, knownItems = knownItems,
     })
+    self:PublishResults()
+end
+
+-- Reagents of the recipe a crafter answered with (G message, after their reply).
+function RequesterService:OnReagents(msg, context)
+    local current = self.current
+    if not current or msg.queryId ~= current.queryId then return end
+    local result = current.results[context.sender]
+    if not result then return end
+    result.reagents = msg.reagents
     self:PublishResults()
 end
 

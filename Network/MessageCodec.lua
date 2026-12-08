@@ -11,11 +11,17 @@
 -- A message with a long item list is split in several strings of at most 250 bytes, each
 -- one repeating the header, so every string can be decoded on its own.
 --
---   A;1;langs;zone;class;prof:level:max,...     announce          (CHANNEL)
---   Q;1;queryId;kind;value                      query, kind i|s|t (CHANNEL)
---   R;1;queryId;langs;prof:level;recipe:item,... reply            (WHISPER)
---   B;1                                         bye: unavailable  (CHANNEL)
---   P;1;nonce                                   echo probe        (CHANNEL, to ourselves)
+--   A;1;langs;zone;class;faction;note;prof:level:max,...   announce             (broadcast)
+--   Q;1;queryId;kind;value;faction                         query, kind i|s|t    (broadcast)
+--   R;1;queryId;langs;prof:level;faction;alt;recipe:item[:cd],...  reply        (WHISPER)
+--   G;1;queryId;recipe;item:count,...                      reagents of a reply  (WHISPER)
+--   N;1;name,...                                           known addon users    (WHISPER)
+--   S;1;target:reason:day,...                              thief reports        (broadcast)
+--   U;1;target                                             report withdrawn     (broadcast)
+--   D;1;code                                               reported player's answer (broadcast)
+--   B;1                                                    bye: unavailable     (broadcast)
+--   P;1;nonce                                              echo probe           (CHANNEL, to ourselves)
+-- faction: A, H or N (unknown).
 -- Without channel delivery, A, Q and B travel by whisper and guild instead (Broadcaster).
 
 local ADDON, NS = ...
@@ -26,6 +32,7 @@ local MAX_BYTES = 250       -- the game allows 255
 local MAX_ZONE = 40
 local MAX_TEXT = 60
 local MAX_LEVEL = 1000
+local MAX_NOTE = 40
 
 local MessageCodec = NS.Class()
 NS.MessageCodec = MessageCodec
@@ -103,6 +110,16 @@ end
 -- Schemas: encode(msg) -> header fields, item list (or nil); decode(fields, items) -> msg.
 local SCHEMAS = {}
 
+local function Faction(field)
+    return (field == "A" or field == "H") and field or "N"
+end
+
+local function CleanName(name)
+    if type(name) ~= "string" or #name < 2 or #name > 48 or name:find("[%c|;,/:]") then return nil end
+    return name
+end
+MessageCodec.CleanName = CleanName
+
 SCHEMAS.A = {
     encode = function(msg)
         local items, ids = {}, {}
@@ -113,7 +130,8 @@ SCHEMAS.A = {
             items[#items + 1] = string.format("%s:%s:%s", Base36.Encode(id), Base36.Encode(p.level), Base36.Encode(p.maxLevel or p.level))
         end
         local class = type(msg.classFile) == "string" and msg.classFile:match("^%u+$") or ""
-        return { EncodeLanguages(msg.languages), CleanText(msg.zone, MAX_ZONE), class }, items
+        return { EncodeLanguages(msg.languages), CleanText(msg.zone, MAX_ZONE), class, Faction(msg.faction),
+            CleanText(msg.note, MAX_NOTE) }, items
     end,
     decode = function(fields, items)
         local professions = {}
@@ -126,7 +144,8 @@ SCHEMAS.A = {
         end
         local class = fields[3] and #fields[3] <= 20 and fields[3]:match("^%u+$") or nil
         return { languages = DecodeLanguages(fields[1]), zone = CleanText(fields[2], MAX_ZONE),
-            classFile = class, professions = professions }
+            classFile = class, faction = Faction(fields[4]), note = CleanText(fields[5], MAX_NOTE),
+            professions = professions }
     end,
 }
 
@@ -136,7 +155,7 @@ local QUERY_CODES = { item = "i", spell = "s", text = "t" }
 SCHEMAS.Q = {
     encode = function(msg)
         local value = msg.kind == "text" and CleanText(msg.value, MAX_TEXT) or Base36.Encode(msg.value)
-        return { Base36.Encode(msg.queryId), QUERY_CODES[msg.kind], value }, nil
+        return { Base36.Encode(msg.queryId), QUERY_CODES[msg.kind], value, Faction(msg.faction) }, nil
     end,
     decode = function(fields)
         local queryId, kind = Base36.Decode(fields[1]), QUERY_KINDS[fields[2] or ""]
@@ -149,18 +168,23 @@ SCHEMAS.Q = {
             value = Base36.Decode(fields[3])
             if not value then return nil end
         end
-        return { queryId = queryId, kind = kind, value = value }
+        return { queryId = queryId, kind = kind, value = value, faction = Faction(fields[4]) }
     end,
 }
 
+-- Reply items: recipe:item, or recipe:item:minutes for a recipe with a cooldown
+-- (minutes left, 0 = ready).
 SCHEMAS.R = {
     encode = function(msg)
         local items = {}
         for _, r in ipairs(msg.recipes or {}) do
-            items[#items + 1] = string.format("%s:%s", Base36.Encode(r.recipeID), Base36.Encode(r.itemID or 0))
+            local item = string.format("%s:%s", Base36.Encode(r.recipeID), Base36.Encode(r.itemID or 0))
+            if r.cooldownMinutes then item = string.format("%s:%s", item, Base36.Encode(r.cooldownMinutes)) end
+            items[#items + 1] = item
         end
         local profession = string.format("%s:%s", Base36.Encode(msg.skillLineID), Base36.Encode(msg.level or 0))
-        return { Base36.Encode(msg.queryId), EncodeLanguages(msg.languages), profession }, items
+        return { Base36.Encode(msg.queryId), EncodeLanguages(msg.languages), profession, Faction(msg.faction),
+            CleanName(msg.alt) or "" }, items
     end,
     decode = function(fields, items)
         local queryId = Base36.Decode(fields[1])
@@ -169,13 +193,100 @@ SCHEMAS.R = {
         if not queryId or not skill or not ValidLevel(level) then return nil end
         local recipes = {}
         for _, item in ipairs(items) do
-            local recipeID, itemID = item:match("^(%w+):(%w+)$")
+            local recipeID, itemID, minutes = item:match("^(%w+):(%w+):?(%w*)$")
             recipeID, itemID = Base36.Decode(recipeID), Base36.Decode(itemID)
             if recipeID and recipeID > 0 and itemID then
-                recipes[#recipes + 1] = { recipeID = recipeID, itemID = itemID }
+                recipes[#recipes + 1] = { recipeID = recipeID, itemID = itemID,
+                    cooldownMinutes = minutes ~= "" and Base36.Decode(minutes) or nil }
             end
         end
-        return { queryId = queryId, languages = DecodeLanguages(fields[2]), skillLineID = skill, level = level, recipes = recipes }
+        return { queryId = queryId, languages = DecodeLanguages(fields[2]), skillLineID = skill, level = level,
+            faction = Faction(fields[4]), alt = CleanName(fields[5]), recipes = recipes }
+    end,
+}
+
+-- Reagents of one recipe of a reply: item:count,...
+SCHEMAS.G = {
+    encode = function(msg)
+        local items = {}
+        for _, r in ipairs(msg.reagents or {}) do
+            items[#items + 1] = string.format("%s:%s", Base36.Encode(r.itemID), Base36.Encode(r.count or 1))
+        end
+        return { Base36.Encode(msg.queryId), Base36.Encode(msg.recipeID) }, items
+    end,
+    decode = function(fields, items)
+        local queryId, recipeID = Base36.Decode(fields[1]), Base36.Decode(fields[2])
+        if not queryId or not recipeID then return nil end
+        local reagents = {}
+        for _, item in ipairs(items) do
+            local itemID, count = item:match("^(%w+):(%w+)$")
+            itemID, count = Base36.Decode(itemID), Base36.Decode(count)
+            if itemID and itemID > 0 and count and count <= 1000 and #reagents < 8 then
+                reagents[#reagents + 1] = { itemID = itemID, count = count }
+            end
+        end
+        return { queryId = queryId, recipeID = recipeID, reagents = reagents }
+    end,
+}
+
+-- Peers: names of other FindMyCrafter users the sender knows.
+SCHEMAS.N = {
+    encode = function(msg)
+        local items = {}
+        for _, name in ipairs(msg.names or {}) do items[#items + 1] = CleanName(name) end
+        return {}, items
+    end,
+    decode = function(_, items)
+        local names = {}
+        for _, item in ipairs(items) do
+            local name = CleanName(item)
+            if name and #names < 30 then names[#names + 1] = name end
+        end
+        return { names = names }
+    end,
+}
+
+-- Thief reports by their author: target:reason:day,... (day = days since the epoch).
+local REASONS = { [1] = true, [2] = true, [3] = true }
+SCHEMAS.S = {
+    encode = function(msg)
+        local items = {}
+        for _, r in ipairs(msg.reports or {}) do
+            local target = CleanName(r.target)
+            if target and REASONS[r.reason] then
+                items[#items + 1] = string.format("%s:%d:%s", target, r.reason, Base36.Encode(r.day))
+            end
+        end
+        return {}, items
+    end,
+    decode = function(_, items)
+        local reports = {}
+        for _, item in ipairs(items) do
+            local target, reason, day = item:match("^([^:]+):(%d):(%w+)$")
+            target, reason, day = CleanName(target), tonumber(reason), Base36.Decode(day)
+            if target and REASONS[reason] and day and #reports < 10 then
+                reports[#reports + 1] = { target = target, reason = reason, day = day }
+            end
+        end
+        return { reports = reports }
+    end,
+}
+
+-- Report withdrawn by its author.
+SCHEMAS.U = {
+    encode = function(msg) return { CleanName(msg.target) or "" }, nil end,
+    decode = function(fields)
+        local target = CleanName(fields[1])
+        return target and { target = target } or nil
+    end,
+}
+
+-- Answer of a reported player: 1 = contested, 2 = settled.
+SCHEMAS.D = {
+    encode = function(msg) return { tostring(msg.code) }, nil end,
+    decode = function(fields)
+        local code = tonumber(fields[1])
+        return (code == 1 or code == 2) and { code = code } or nil
     end,
 }
 
@@ -193,8 +304,8 @@ SCHEMAS.B = {
 }
 
 -- Number of header fields per type (the item list, when there is one, comes after).
-local HEADER_SIZE = { A = 3, Q = 3, R = 3, B = 0, P = 1 }
-local HAS_ITEMS = { A = true, R = true }
+local HEADER_SIZE = { A = 5, Q = 4, R = 5, G = 2, N = 0, S = 0, U = 1, D = 1, B = 0, P = 1 }
+local HAS_ITEMS = { A = true, R = true, G = true, N = true, S = true }
 
 -- Encoding --------------------------------------------------------------------------
 

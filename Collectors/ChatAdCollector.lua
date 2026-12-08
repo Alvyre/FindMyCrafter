@@ -48,6 +48,17 @@ local function HasAny(text, words)
     return false
 end
 
+-- Shared with TradeAlertService, which looks for the opposite: buyers.
+NS.ChatWords = {
+    HasAny = HasAny,
+    BUYER = BUYER_WORDS,
+    CRAFTER = CRAFTER_WORDS,
+    -- Lower case text without link texts or color codes, padded with spaces.
+    Plain = function(text)
+        return (" " .. text:gsub("|H.-|h.-|h", " "):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "") .. " "):lower()
+    end,
+}
+
 -- Profession ids named in the text (lower case, links removed).
 function ChatAdCollector:NamedProfessions(text)
     local found = {}

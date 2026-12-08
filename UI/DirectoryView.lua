@@ -42,6 +42,7 @@ function DirectoryView:Init(parent, presenter)
         { "zoneOnly", L.FILTER_MY_ZONE },
         { "verifiedOnly", L.FILTER_VERIFIED },
         { "recentOnly", L.FILTER_RECENT },
+        { "favoritesOnly", L.FILTER_FAVORITES },
     }
     local anchor
     for i, check in ipairs(checks) do
@@ -49,7 +50,7 @@ function DirectoryView:Init(parent, presenter)
         if i == 1 then
             cb:SetPoint("TOPLEFT", profession, "BOTTOMLEFT", -2, -4)
         else
-            cb:SetPoint("LEFT", anchor, "RIGHT", 150, 0)
+            cb:SetPoint("LEFT", anchor, "RIGHT", 112, 0)
         end
         anchor = cb
     end

@@ -26,6 +26,7 @@ function CharacterRepository:Current()
         self.store[key] = c
     end
     c.classFile = self.identity:MyClass() or c.classFile
+    c.faction = self.identity:MyFaction()
     return c
 end
 
@@ -56,7 +57,9 @@ function CharacterRepository:SetRecipes(skillLineID, recipes)
         if r.skillLineID == skillLineID then c.recipes[recipeID] = nil end
     end
     for _, r in ipairs(recipes) do
-        c.recipes[r.recipeID] = { skillLineID = skillLineID, itemID = r.itemID, name = r.name }
+        c.recipes[r.recipeID] = { skillLineID = skillLineID, itemID = r.itemID, name = r.name,
+            reagents = r.reagents and #r.reagents > 0 and r.reagents or nil,
+            hasCooldown = r.hasCooldown, cooldownEnd = r.cooldownEnd }
     end
 end
 
@@ -64,27 +67,59 @@ function CharacterRepository:Professions()
     return self:Current().professions
 end
 
--- Recipes of the current character that answer a query, skipping the professions
--- that `isShared(skillLineID)` refuses. query: { kind = "item"|"spell"|"text", value = }.
--- Returns a list of { recipeID, itemID, skillLineID }, sorted by recipe id.
-function CharacterRepository:FindRecipes(query, isShared)
+local function Matches(query, recipeID, r, text)
+    if query.kind == "item" then return r.itemID == query.value end
+    if query.kind == "spell" then return recipeID == query.value end
+    return text ~= nil and text ~= "" and r.name ~= nil and r.name:lower():find(text, 1, true) ~= nil
+end
+
+-- Recipes of one character that answer a query, skipping the professions that
+-- `isShared(skillLineID)` refuses. query: { kind = "item"|"spell"|"text", value = }.
+-- Returns a list of { recipeID, itemID, skillLineID, reagents, hasCooldown, cooldownEnd,
+-- owner = character key }, sorted by recipe id.
+function CharacterRepository:FindRecipesOf(key, query, isShared)
     local out = {}
+    local c = self.store[key]
+    if not c then return out end
     local text = query.kind == "text" and tostring(query.value):lower() or nil
-    for recipeID, r in pairs(self:Current().recipes) do
-        if isShared(r.skillLineID) then
-            local match
-            if query.kind == "item" then
-                match = r.itemID == query.value
-            elseif query.kind == "spell" then
-                match = recipeID == query.value
-            elseif text and text ~= "" and r.name then
-                match = r.name:lower():find(text, 1, true) ~= nil
-            end
-            if match then
-                out[#out + 1] = { recipeID = recipeID, itemID = r.itemID or 0, skillLineID = r.skillLineID }
-            end
+    for recipeID, r in pairs(c.recipes or {}) do
+        if isShared(r.skillLineID) and Matches(query, recipeID, r, text) then
+            out[#out + 1] = { recipeID = recipeID, itemID = r.itemID or 0, skillLineID = r.skillLineID,
+                reagents = r.reagents, hasCooldown = r.hasCooldown, cooldownEnd = r.cooldownEnd, owner = key }
         end
     end
     table.sort(out, function(a, b) return a.recipeID < b.recipeID end)
     return out
+end
+
+function CharacterRepository:FindRecipes(query, isShared)
+    self:Current()
+    return self:FindRecipesOf(self.identity:MyKey(), query, isShared)
+end
+
+-- Same search over our other characters on this realm and side (their recipes come
+-- from their last session). The current character comes first.
+function CharacterRepository:FindRecipesAll(query, isShared)
+    local me = self.identity:MyKey()
+    local out = self:FindRecipes(query, isShared)
+    local realm = self.identity:MyRealm()
+    local faction = self.identity:MyFaction()
+    for key, c in pairs(self.store) do
+        local sameRealm = realm == "" or key:sub(-#realm) == realm
+        if key ~= me and sameRealm and (c.faction == nil or c.faction == faction) then
+            for _, r in ipairs(self:FindRecipesOf(key, query, isShared)) do out[#out + 1] = r end
+        end
+    end
+    return out
+end
+
+-- Professions of any of our characters (key -> professions).
+function CharacterRepository:ProfessionsOf(key)
+    local c = self.store[key]
+    return c and c.professions or {}
+end
+
+-- Display name of one of our characters ("Name" out of "Name-Realm").
+function CharacterRepository:NameOf(key)
+    return (key:match("^(.-)%-") or key)
 end

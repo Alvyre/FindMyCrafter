@@ -16,8 +16,9 @@ NS.AnnouncerService = AnnouncerService
 
 local FIRST_DELAY_MIN, FIRST_DELAY_MAX = 5, 30
 local CHANGE_DELAY = 30
+local GOSSIP_NAMES = 15
 
--- deps: { bus, settings, policy, characters, identity, codec, broadcaster }
+-- deps: { bus, settings, policy, characters, identity, codec, broadcaster, presence }
 function AnnouncerService:Init(deps)
     for k, v in pairs(deps) do self[k] = v end
     self.connected = false
@@ -32,11 +33,18 @@ function AnnouncerService:Init(deps)
 end
 
 -- Someone joined the channel: in whisper mode they hear nothing until our next
--- announce, so tell them right away.
+-- announce, so tell them right away, with the names of other users we know (peer
+-- propagation: they can reach them even if the channel list fails them).
 function AnnouncerService:Welcome(name)
-    if not (self.connected and self.announced) or not self.policy:IsAvailable() then return end
-    local msg = self:BuildMessage()
+    if not (self.connected and self.announced) then return end
+    if self.policy:BroadcastScope() ~= NS.Broadcaster.EVERYONE then return end
+    local msg = self.policy:CanAnswer() and self:BuildMessage()
     if msg then self.broadcaster:SendTo(name, self.codec:Encode(msg), NS.SendQueue.LOW) end
+    local names = {}
+    for _, peer in ipairs(self.broadcaster:Candidates()) do
+        if peer ~= name and #names < GOSSIP_NAMES then names[#names + 1] = peer end
+    end
+    if #names > 0 then self.broadcaster:SendTo(name, self.codec:Encode({ type = "N", names = names }), NS.SendQueue.LOW) end
 end
 
 function AnnouncerService:OnChannelState(state)
@@ -62,7 +70,9 @@ end
 function AnnouncerService:OnSetting(key)
     if key == "isAvailable" then
         if self.policy:IsAvailable() then self:Announce() else self:SendBye() end
-    elseif key == "hiddenProfessions" or key == "languages" or key == "shareZone" then
+    elseif key == "shareWith" then
+        if self.policy:IsAvailable() then self:Announce() else self:SendBye() end
+    elseif key == "hiddenProfessions" or key == "languages" or key == "shareZone" or key == "crafterNote" then
         self.announceSoon()
     end
 end
@@ -77,6 +87,8 @@ function AnnouncerService:BuildMessage()
         languages = self.settings:Get("languages"),
         zone = self.settings:Get("shareZone") and self.identity:CurrentZone() or "",
         classFile = self.identity:MyClass(),
+        faction = self.identity:MyFaction(),
+        note = self.settings:Get("crafterNote"),
         professions = clean,
     }
 end
@@ -88,9 +100,11 @@ function AnnouncerService:Announce()
         self:SendBye()
         return
     end
+    -- Busy (away, combat, instance): skip this round, no bye.
+    if self.policy:IsBusy() then return end
     self.byeSent = false
     self.announced = true
-    self.broadcaster:Broadcast(self.codec:Encode(msg), NS.SendQueue.LOW)
+    self.broadcaster:Broadcast(self.codec:Encode(msg), NS.SendQueue.LOW, nil, self.policy:BroadcastScope())
 end
 
 function AnnouncerService:SendBye()

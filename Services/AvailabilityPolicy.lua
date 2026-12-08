@@ -17,8 +17,37 @@ function AvailabilityPolicy:Init(settings)
     self.settings = settings
 end
 
+-- The switch, and the privacy setting ("nobody" hides us as well).
 function AvailabilityPolicy:IsAvailable()
-    return self.settings:Get("isAvailable") == true
+    return self.settings:Get("isAvailable") == true and self.settings:Get("shareWith") ~= "nobody"
+end
+
+-- Automatic "busy": away, in combat or in an instance (setting autoBusy).
+function AvailabilityPolicy:IsBusy()
+    if self.settings:Get("autoBusy") ~= true then return false end
+    if UnitIsAFK and UnitIsAFK("player") then return true end
+    if InCombatLockdown and InCombatLockdown() then return true end
+    return IsInInstance ~= nil and IsInInstance() == true
+end
+
+-- Answering now: available and not busy.
+function AvailabilityPolicy:CanAnswer()
+    return self:IsAvailable() and not self:IsBusy()
+end
+
+-- Privacy: may this sender see us? context: { sender, name, chatType }.
+function AvailabilityPolicy:SharesWith(context)
+    local scope = self.settings:Get("shareWith")
+    if scope == "everyone" then return true end
+    if scope == "guild" then
+        return context.chatType == "GUILD" or NS.IsGuildMember(context.name)
+    end
+    return false
+end
+
+-- Scope for broadcasts (Broadcaster.EVERYONE or Broadcaster.GUILD).
+function AvailabilityPolicy:BroadcastScope()
+    return self.settings:Get("shareWith") == "guild" and NS.Broadcaster.GUILD or NS.Broadcaster.EVERYONE
 end
 
 function AvailabilityPolicy:IsShared(skillLineID)

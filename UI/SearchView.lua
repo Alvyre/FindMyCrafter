@@ -27,6 +27,9 @@ function SearchView:Init(parent, presenter)
         box:ClearFocus()
         presenter:Submit(box:GetText())
     end)
+    self.box:SetScript("OnTextChanged", function(box, userInput)
+        if userInput then presenter:OnTextChanged(box:GetText()) end
+    end)
 
     local ask = Widgets.Button(parent, L.ASK, 110)
     ask:SetPoint("LEFT", self.box, "RIGHT", 8, 0)
@@ -34,7 +37,29 @@ function SearchView:Init(parent, presenter)
 
     self.status = Widgets.Label(parent, "")
     self.status:SetPoint("TOPLEFT", self.box, "BOTTOMLEFT", -4, -6)
-    self.status:SetWidth(width - 8)
+    self.status:SetWidth(width - 120)
+
+    self.watch = Widgets.Button(parent, L.WATCH, 110)
+    self.watch:SetPoint("TOPRIGHT", parent, "TOPRIGHT", -4, -26)
+    self.watch:SetScript("OnClick", function() presenter:ToggleWatch() end)
+
+    -- Autocomplete: up to 6 lines under the box, over the results.
+    self.suggestions = {}
+    for i = 1, 6 do
+        local b = CreateFrame("Button", nil, parent)
+        b:SetSize(width - 130, 18)
+        b:SetPoint("TOPLEFT", self.box, "BOTTOMLEFT", -4, -(i - 1) * 18 - 2)
+        b:SetFrameLevel(parent:GetFrameLevel() + 10)
+        b.bg = b:CreateTexture(nil, "BACKGROUND")
+        b.bg:SetAllPoints()
+        b.bg:SetColorTexture(0.05, 0.05, 0.05, 0.95)
+        b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+        b.label = Widgets.Label(b, "")
+        b.label:SetPoint("LEFT", b, "LEFT", 6, 0)
+        b:SetScript("OnClick", function() presenter:PickSuggestion(i) end)
+        b:Hide()
+        self.suggestions[i] = b
+    end
 
     local header = Widgets.Header(parent)
     header:SetPoint("TOPLEFT", parent, "TOPLEFT", 0, -46)
@@ -60,6 +85,23 @@ end
 
 function SearchView:ShowRows(rows, emptyText)
     self.list:SetData(rows, emptyText)
+end
+
+function SearchView:ShowSuggestions(labels)
+    for i, b in ipairs(self.suggestions) do
+        b.label:SetText(labels[i] or "")
+        b:SetShown(labels[i] ~= nil)
+    end
+end
+
+function SearchView:SetText(text)
+    self.box:SetText(text)
+end
+
+-- watched: nil hides the button, else true/false.
+function SearchView:ShowWatch(watched)
+    self.watch:SetShown(watched ~= nil)
+    if watched ~= nil then self.watch:SetText(watched and L.UNWATCH or L.WATCH) end
 end
 
 function SearchView:OnShown()

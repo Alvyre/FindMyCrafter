@@ -23,24 +23,43 @@ local function LoadDatabase()
     FindMyCrafterDB = type(FindMyCrafterDB) == "table" and FindMyCrafterDB or {}
     local db = FindMyCrafterDB
     db.schemaVersion = db.schemaVersion or SCHEMA_VERSION
-    for _, key in ipairs({ "settings", "characters", "directory" }) do
+    for _, key in ipairs({ "settings", "characters", "directory", "contacts", "watch", "reports" }) do
         if type(db[key]) ~= "table" then db[key] = {} end
     end
     return db
 end
 
 local function BuildUI(app)
-    local formatter = NS.CrafterRowFormatter.New(app.catalog)
-    local search = NS.SearchPresenter.New(app.bus, app.requester, app.linkParser, formatter, app.gateway)
-    local directory = NS.DirectoryPresenter.New(app.bus, app.directory, app.catalog, app.identity, formatter)
+    local actions = NS.CrafterActions.New(app.contacts, app.reports)
+    local formatter = NS.CrafterRowFormatter.New(app.catalog, app.contacts, app.reports, actions)
+    local search = NS.SearchPresenter.New({ bus = app.bus, requester = app.requester, linkParser = app.linkParser,
+        formatter = formatter, gateway = app.gateway, contacts = app.contacts, reports = app.reports,
+        watchList = app.watchList, autocomplete = app.autocomplete })
+    local directory = NS.DirectoryPresenter.New({ bus = app.bus, directory = app.directory, catalog = app.catalog,
+        identity = app.identity, formatter = formatter, contacts = app.contacts, reports = app.reports })
+    app.actions = actions
     app.mainWindow = NS.MainWindow.New(app.bus, app.gateway, app.directory, {
         { label = L.TAB_SEARCH, create = function(parent) return NS.SearchView.New(parent, search) end },
         { label = L.TAB_DIRECTORY, create = function(parent) return NS.DirectoryView.New(parent, directory) end },
     })
     app.settingsPanel = NS.SettingsPanel.New(app.settings, app.catalog, app.capabilities, app.registry)
-    app.minimapButton = NS.MinimapButton.New(app.bus, app.settings,
-        function() app.mainWindow:Toggle() end,
-        function() app.settingsPanel:Open() end)
+    local toggle = function() app.mainWindow:Toggle() end
+    local options = function() app.settingsPanel:Open() end
+    app.minimapButton = NS.MinimapButton.New(app.bus, app.settings, toggle, options)
+    app.dataBroker = NS.DataBroker.New(app.directory, toggle, options)
+    app.tooltipHook = NS.TooltipHook.New({ settings = app.settings, directory = app.directory,
+        characters = app.characters, contacts = app.contacts, reports = app.reports })
+end
+
+-- "/fmc report Name 2" -> key, rest of the arguments.
+local function PlayerArgument(app, args)
+    local name, rest = (args or ""):match("^%s*(%S+)%s*(.-)%s*$")
+    local key = name and app.identity:Normalize(name)
+    return key, rest
+end
+
+local function ItemArgument(args)
+    return tonumber((args or ""):match("|Hitem:(%d+)") or (args or ""):match("^%s*(%d+)%s*$"))
 end
 
 local function RegisterCommands(app)
@@ -58,6 +77,64 @@ local function RegisterCommands(app)
         NS.Print(L.PURGED)
     end)
     NS.RegisterCommand({ "echo" }, function() app.broadcaster:Probe() end)
+    NS.RegisterCommand({ "note" }, function(args)
+        app.settings:Set("crafterNote", args or "")
+        NS.Print(L.NOTE_SET, app.settings:Get("crafterNote"))
+    end)
+    NS.RegisterCommand({ "test" }, function()
+        NS.Print(app.demo:Toggle() and L.DEMO_ON or L.DEMO_OFF)
+    end)
+    NS.RegisterCommand({ "watch" }, function(args)
+        local itemID = ItemArgument(args)
+        if not itemID then
+            for _, id in ipairs(app.watchList:Items()) do NS.Print("%s", NS.LinkParser.ItemLink(id)) end
+            return
+        end
+        if app.watchList:Set(itemID, true) then NS.Print(L.WATCH_ADDED, NS.LinkParser.ItemLink(itemID)) else NS.Print(L.WATCH_FULL) end
+    end)
+    NS.RegisterCommand({ "unwatch" }, function(args)
+        local itemID = ItemArgument(args)
+        if itemID then app.watchList:Set(itemID, false) end
+    end)
+    for _, list in ipairs({ { "fav", "favorites" }, { "block", "blocked" }, { "trust", "trusted" } }) do
+        NS.RegisterCommand({ list[1] }, function(args)
+            local key = PlayerArgument(app, args)
+            if not key then
+                NS.Print("%s", table.concat(app.contacts:Keys(list[2]), ", "))
+                return
+            end
+            local on = app.contacts:Toggle(list[2], key)
+            NS.Print(L[string.format("CONTACT_%s_%s", list[2]:upper(), on and "ON" or "OFF")], key)
+        end)
+    end
+    NS.RegisterCommand({ "report" }, function(args)
+        local key, rest = PlayerArgument(app, args)
+        local reason = tonumber(rest)
+        if not key or not (reason == 1 or reason == 2 or reason == 3) then
+            NS.Print(L.REPORT_USAGE)
+            return
+        end
+        app.actions:Report(key, reason)
+    end)
+    NS.RegisterCommand({ "unreport" }, function(args)
+        local key = PlayerArgument(app, args)
+        if key and app.reports:Withdraw(key) then NS.Print(L.REPORT_WITHDRAWN, key) end
+    end)
+    NS.RegisterCommand({ "dispute" }, function(args)
+        local code = tonumber(args)
+        if code ~= 1 and code ~= 2 then
+            NS.Print(L.DISPUTE_USAGE)
+            return
+        end
+        app.reports:Dispute(code)
+    end)
+    NS.RegisterCommand({ "reports" }, function()
+        local count, reasons = app.reports:Summary(app.identity:MyKey())
+        NS.Print(L.REPORTS_ABOUT_ME, count, reasons)
+        for target, r in pairs(app.reportRepository:Mine()) do
+            NS.Print(L.REPORTS_MINE_LINE, target, L[string.format("REPORT_REASON_%d", r.reason)])
+        end
+    end)
     NS.RegisterCommand({ "probe" }, function()
         NS.Print(L.PROBE_TITLE, NS.VERSION)
         for _, line in ipairs(app.capabilities:Report()) do
@@ -66,6 +143,8 @@ local function RegisterCommands(app)
         print(string.format("  %s: %s (%s)", L.PROBE_CHANNEL, tostring(app.gateway.name), app.gateway:State()))
         print(string.format("  %s: %s", L.PROBE_DELIVERY, L["DELIVERY_" .. app.broadcaster:Mode()]))
         print(string.format("  %s: %d", L.PROBE_PEERS, app.presence:Count()))
+        print(string.format("  %s: %s", L.PROBE_FACTION, app.identity:MyFaction()))
+        print(string.format("  %s: %d", L.PROBE_BNET, #app.bnet:Targets()))
         local count = 0
         for _ in pairs(app.characters:Current().recipes) do count = count + 1 end
         for id, p in pairs(app.characters:Professions()) do
@@ -91,7 +170,11 @@ function NS.Bootstrap()
     app.characters = NS.CharacterRepository.New(db.characters, app.identity)
     app.directory = NS.DirectoryRepository.New(db.directory, app.bus)
     app.directory:Prune(app.settings:Get("cacheRetentionDays"))
+    app.contacts = NS.ContactsRepository.New(db.contacts, app.bus)
+    app.watchList = NS.WatchList.New(db.watch, app.bus)
+    app.reportRepository = NS.ReportRepository.New(db.reports)
     app.transport = NS.AddonTransport.New()
+    app.bnet = NS.BattleNetFriends.New()
     app.gateway = NS.ChannelGateway.New(app.bus, NS.CHANNELS)
     app.presence = NS.ChannelPresence.New(app.bus, app.gateway, app.identity)
 
@@ -100,24 +183,48 @@ function NS.Bootstrap()
     app.queue = NS.SendQueue.New(app.transport, NS.PREFIX, function() return app.gateway:ChannelId() end)
     app.broadcaster = NS.Broadcaster.New({ bus = app.bus, transport = app.transport, queue = app.queue,
         codec = app.codec, presence = app.presence, identity = app.identity, directory = app.directory,
-        prefix = NS.PREFIX })
+        bnet = app.bnet, prefix = NS.PREFIX })
 
     -- Services
     app.policy = NS.AvailabilityPolicy.New(app.settings)
     app.scanner = NS.ProfileScanner.New(app.bus, app.characters, NS.ProfessionReader.New(app.catalog),
         { NS.ModernRecipeReader.New(app.catalog), NS.ClassicRecipeReader.New(app.catalog) })
     app.announcer = NS.AnnouncerService.New({ bus = app.bus, settings = app.settings, policy = app.policy,
-        characters = app.characters, identity = app.identity, codec = app.codec, broadcaster = app.broadcaster })
+        characters = app.characters, identity = app.identity, codec = app.codec, broadcaster = app.broadcaster,
+        presence = app.presence })
     app.requester = NS.RequesterService.New({ bus = app.bus, codec = app.codec, broadcaster = app.broadcaster,
+        identity = app.identity,
         directory = app.directory })
     app.responder = NS.ResponderService.New({ policy = app.policy, characters = app.characters,
-        settings = app.settings, codec = app.codec, queue = app.queue })
+        settings = app.settings, identity = app.identity, codec = app.codec, queue = app.queue })
+    app.reports = NS.ReportService.New({ bus = app.bus, repository = app.reportRepository, contacts = app.contacts,
+        directory = app.directory, settings = app.settings, identity = app.identity, codec = app.codec,
+        broadcaster = app.broadcaster })
+    app.toast = NS.Toast.New()
+    app.tradeAlert = NS.TradeAlertService.New({ settings = app.settings, policy = app.policy,
+        characters = app.characters, identity = app.identity, linkParser = app.linkParser,
+        contacts = app.contacts, reports = app.reports, toast = app.toast })
+    app.watch = NS.WatchService.New({ bus = app.bus, settings = app.settings, watchList = app.watchList,
+        directory = app.directory, identity = app.identity, contacts = app.contacts, reports = app.reports,
+        toast = app.toast })
+    app.demo = NS.DemoService.New(app.bus, app.directory)
+    app.autocomplete = NS.AutocompleteIndex.New({ bus = app.bus, characters = app.characters,
+        directory = app.directory, watchList = app.watchList })
 
     app.dispatcher = NS.MessageDispatcher.New(app.codec, app.identity)
     app.dispatcher:Register("A", NS.AnnounceHandler.New(app.bus, app.catalog))
     app.dispatcher:Register("Q", NS.QueryHandler.New(app.responder))
     app.dispatcher:Register("R", NS.ReplyHandler.New(app.requester))
     app.dispatcher:Register("B", NS.ByeHandler.New(app.bus))
+    app.dispatcher:Register("G", NS.ReagentsHandler.New(app.requester))
+    app.dispatcher:Register("N", NS.PeersHandler.New(app.presence))
+    for _, kind in ipairs({ "S", "U", "D" }) do app.dispatcher:Register(kind, app.reports) end
+    -- Blocked and blacklisted players are not heard, except a blacklisted player's answer
+    -- to the reports about them.
+    app.dispatcher:SetGuard(function(context, msg)
+        if app.contacts:IsBlocked(context.sender) then return false end
+        return msg.type == "D" or not app.reports:IsBlacklisted(context.sender)
+    end)
     app.transport:Subscribe(NS.PREFIX, function(text, chatType, sender)
         app.dispatcher:OnMessage(text, chatType, sender)
     end)
@@ -137,6 +244,7 @@ function NS.Bootstrap()
     app.registry:Register(NS.ChatAdCollector.New(app.bus, app.identity, app.linkParser, app.catalog))
     app.registry:Register(NS.GuildCollector.New(app.bus, app.identity, app.catalog))
     app.registry:Register(NS.UsedInBridgeCollector.New(app.bus, app.identity, app.catalog, app.transport))
+    app.registry:Register(NS.ArtisanNetworkCollector.New(app.bus, app.identity, app.catalog, app.transport))
 
     BuildUI(app)
     RegisterCommands(app)
@@ -147,6 +255,8 @@ function NS.Bootstrap()
             app.registry:ApplyAll()
             if app.settingsPanel:IsSupported() then NS.SafeCall(app.settingsPanel.Build, app.settingsPanel) end
             app.minimapButton:Create()
+            app.dataBroker:Create()
+            app.tooltipHook:Install()
         end,
     })
 end

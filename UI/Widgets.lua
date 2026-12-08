@@ -43,7 +43,7 @@ function Widgets.Languages(list)
     return table.concat(out, " ")
 end
 
-local SOURCE_COLORS = { addon = "ff40c040", usedIn = "ff40c040", tradeLink = "ff4da6ff", guild = "ff4da6ff", chat = "ffb0b0b0" }
+local SOURCE_COLORS = { addon = "ff40c040", usedIn = "ff40c040", artisanNet = "ff40c040", tradeLink = "ff4da6ff", guild = "ff4da6ff", chat = "ffb0b0b0" }
 
 function Widgets.SourceBadge(source)
     local label = L[string.format("SOURCE_%s", source or "")] or source or ""
@@ -58,15 +58,70 @@ function Widgets.Profession(catalog, skillLineID, level)
     return name
 end
 
-function Widgets.Whisper(target)
+local function ActiveEditBox()
+    if ChatEdit_GetActiveWindow then return ChatEdit_GetActiveWindow() end
+    if ChatFrameUtil and ChatFrameUtil.GetActiveWindow then return ChatFrameUtil.GetActiveWindow() end
+    return nil
+end
+
+-- Opens a whisper to target, with `text` already typed when given. Nothing is sent: the
+-- player reads, edits and presses Enter.
+function Widgets.Whisper(target, text)
     if not target then return end
     if ChatFrame_SendTell then
         ChatFrame_SendTell(target)
     elseif ChatFrameUtil and ChatFrameUtil.SendTell then
         ChatFrameUtil.SendTell(target)
     elseif ChatFrame_OpenChat then
-        ChatFrame_OpenChat(string.format("/w %s ", target))
+        ChatFrame_OpenChat(string.format("/w %s %s", target, text or ""))
+        return
     end
+    local box = text and ActiveEditBox()
+    if box and box.Insert then box:Insert(text) end
+end
+
+-- Context menu: one shared frame with a button per entry.
+-- items: list of { label, fn, disabled }.
+local menu
+function Widgets.ShowMenu(owner, items)
+    if not menu then
+        menu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+        menu:SetFrameStrata("TOOLTIP")
+        if menu.SetBackdrop then
+            menu:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+                edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
+                insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+            menu:SetBackdropColor(0, 0, 0, 0.95)
+        end
+        menu.buttons = {}
+        menu:EnableMouse(true)
+        tinsert(UISpecialFrames, "FindMyCrafterMenu")
+        _G.FindMyCrafterMenu = menu
+    end
+    for _, b in ipairs(menu.buttons) do b:Hide() end
+    for i, item in ipairs(items) do
+        local b = menu.buttons[i]
+        if not b then
+            b = CreateFrame("Button", nil, menu)
+            b:SetSize(200, 18)
+            b:SetPoint("TOPLEFT", menu, "TOPLEFT", 6, -6 - (i - 1) * 18)
+            b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+            b.label = Widgets.Label(b, "")
+            b.label:SetPoint("LEFT", b, "LEFT", 4, 0)
+            menu.buttons[i] = b
+        end
+        b.label:SetText(item.disabled and string.format("|cff808080%s|r", item.label) or item.label)
+        b:SetScript("OnClick", function()
+            menu:Hide()
+            if not item.disabled then item.fn() end
+        end)
+        b:Show()
+    end
+    menu:SetSize(212, #items * 18 + 12)
+    menu:ClearAllPoints()
+    menu:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, 0)
+    menu:Show()
+    return menu
 end
 
 -- Building blocks ---------------------------------------------------------------------
@@ -138,6 +193,10 @@ function Widgets.CrafterRow(parent, width)
     local row = CreateFrame("Button", nil, parent)
     row:SetSize(width, Widgets.ROW_HEIGHT)
     row:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    row:RegisterForClicks("RightButtonUp")
+    row:SetScript("OnClick", function(self, mouse)
+        if mouse == "RightButton" and self.menu then Widgets.ShowMenu(self, self.menu()) end
+    end)
     local x = 4
     for _, col in ipairs(COLUMNS) do
         local fs = Widgets.Label(row)
@@ -149,7 +208,7 @@ function Widgets.CrafterRow(parent, width)
     end
     row.whisper = Widgets.Button(row, L.WHISPER, 80)
     row.whisper:SetPoint("RIGHT", row, "RIGHT", -2, 0)
-    row.whisper:SetScript("OnClick", function() Widgets.Whisper(row.target) end)
+    row.whisper:SetScript("OnClick", function() Widgets.Whisper(row.target, row.whisperText) end)
     row:SetScript("OnEnter", function(self)
         if not self.tooltip then return end
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -158,11 +217,14 @@ function Widgets.CrafterRow(parent, width)
     end)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-    -- vm: { name, languages, profession, source, seen, target, tooltip = function(tooltip) }
+    -- vm: { name, languages, profession, source, seen, target, whisperText,
+    --       tooltip = function(tooltip), menu = function() return items end }
     function row:Render(vm)
         for _, col in ipairs(COLUMNS) do self[col[1]]:SetText(vm[col[1]] or "") end
         self.target = vm.target
+        self.whisperText = vm.whisperText
         self.tooltip = vm.tooltip
+        self.menu = vm.menu
         self.whisper:SetShown(vm.target ~= nil)
         self:Show()
     end

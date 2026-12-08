@@ -36,6 +36,13 @@ local CHECKS = {
     { "settingsApi", "Settings.RegisterVerticalLayoutCategory" },
     { "proxySettings", "Settings.RegisterProxySetting" },
     { "secretValues", "issecretvalue" },
+    { "messagingLockdown", "C_ChatInfo.InChatMessagingLockdown" },
+    { "addonRestriction", "C_ChatInfo.AreOutgoingAddonChatMessagesRestricted" },
+    { "recipeCooldown", "C_TradeSkillUI.GetRecipeCooldown" },
+    { "recipeSchematic", "C_TradeSkillUI.GetRecipeSchematic" },
+    { "battleNetData", "BNSendGameData" },
+    { "tooltipPostCall", "TooltipDataProcessor.AddTooltipPostCall" },
+    { "dataBroker", "LibStub" },
 }
 
 function Capabilities:Init()

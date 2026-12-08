@@ -6,29 +6,34 @@
 
 Addon for **World of Warcraft: Forever**, inspired by the crafter book of Dofus. Every player who installs it joins a shared directory: their professions, levels and recipes become visible to every other user, guild or not.
 
-> **Draft version (0.1.0).** The code passes the offline tests but has not run in game yet. See [To check in game](#to-check-in-game).
+> **Draft version (0.2.0).** The code passes the offline tests but has not run in game yet. See [To check in game](#to-check-in-game).
 
 ## Features
 
-- **Find a crafter**: `/fmc` opens the window. In the "Search" tab, shift-click an item or a recipe, or type part of its name. Available crafters who know the recipe answer within a few seconds. Each row shows their name, languages, profession and a "Whisper" button.
-- **Directory**: the "Directory" tab lists known crafters, with filters for profession, minimum level, language, zone, verified crafters and recently seen ones.
-- **Availability**: one "Available as a crafter" switch and one box per profession. With the switch off, you leave everyone's directory and answer no request. Your per-profession choices stay saved.
+- **Find a crafter**: `/fmc` opens the window. In the "Search" tab, shift-click an item or a recipe, or type part of its name: suggestions show while you type. Available crafters who know the recipe answer within a few seconds. Each row shows their name, languages, profession, the recipe cooldown and a "Whisper" button that prepares the message with the link, without sending it. A row's tooltip lists the reagents, with what you have in your bags and bank. "Rare recipe" flags an item only one or two crafters can make.
+- **Watch**: on an item search, the "Watch" button alerts you when a crafter of that item shows up.
+- **Directory**: the "Directory" tab lists known crafters, with filters for profession, minimum level, language, zone, verified crafters, recently seen ones and favorites. Only crafters of your faction show.
+- **Right-click a crafter**: favorite (top of the list), block (hidden everywhere, their requests ignored), report a thief.
+- **Tooltips**: an item's tooltip tells which known crafters and which characters of your account can craft it.
+- **Availability**: one main switch and one box per profession. "Share my professions with" picks everyone (default), your guild or nobody. Away, in combat or in an instance, the addon pauses announces and answers.
+- **Other characters** (off by default): the addon also answers with the recipes of your other characters on the same realm and side, with their name.
+- **Crafter note**: `/fmc note your mats, tips welcome` adds 40 characters to your announces.
+- **Trade alert**: when someone on Trade or General asks for an item you can craft, a notice offers to whisper them.
 - **Languages**: tick the languages you speak. Your client's language by default.
-- **Recipes**: open each profession window once so the addon can read your recipes.
-- **Crafters without the addon** (one option each): profession links pasted in chat, ads in Trade and General, guild professions, UsedIn profiles. The directory marks these crafters "unverified" and never forwards them.
-- **Minimap button**: left-click opens the window, right-click the settings.
+- **Recipes**: open each profession window once so the addon can read your recipes, their reagents and cooldowns.
+- **Crafters without FindMyCrafter** (one option each): profession links pasted in chat, ads in Trade and General, guild professions, UsedIn profiles, Artisan Network users. The directory marks the first three sources "unverified" and never forwards these crafters.
+- **Minimap button**: left-click opens the window, right-click the settings. Titan Panel, ElvUI and other LibDataBroker bars show the same launcher when another addon loads LibDataBroker.
 
-## Commands
+## Reporting a thief
 
-| Command | Effect |
-|---|---|
-| `/fmc` (or `/findmycrafter`, `/artisans`) | Opens or closes the window |
-| `/fmc options` | Settings |
-| `/fmc probe` | Diagnostics: APIs found, channel, delivery mode, players on the channel, recipes read |
-| `/fmc echo` | Tests again whether the hidden channel delivers messages |
-| `/fmc announce` | Sends your announce now |
-| `/fmc purge` | Empties the local directory |
-| `/fmc debug` | Debug messages |
+After a trade that went wrong (reagents kept, item not delivered, not paid), right-click the player or type `/fmc report Name 1|2|3`. The rules limit abuse:
+
+- you can only report a player you opened a trade window with in the last 7 days, once, with 10 active reports at most;
+- a report counts only when its author sent it, never through a relay;
+- an author seen for less than 3 days or blocked counts for nothing, a favorite counts double;
+- from 3 weighted reports (configurable), the player gets a red mark in the directory, leaves the search results and gets no answers; "Trust anyway" lifts this for you;
+- a report expires 30 days after the trade;
+- the reported player sees the count and the reasons, never the authors, and can answer with `/fmc dispute 1` (I contest) or `2` (settled).
 
 ## How it works
 
@@ -38,9 +43,9 @@ Since November 2026, Forever accepts addon messages sent to a custom channel but
 
 1. At start, it sends a test message on the channel and waits 15 seconds for its own echo.
 2. If the echo comes back, everything goes through the channel (one message reaches everyone).
-3. Otherwise the channel only tells who runs the addon. Announces and requests go out as whispers to those players (40 at most per send, useful crafters first), plus one copy to the guild.
+3. Otherwise the channel only tells who runs the addon. Announces and requests go out as whispers to those players and to users heard from in the last hour (40 at most per send, useful crafters first), with a copy to the guild, the group and Battle.net friends. Each user passes the names of the other users they know to newcomers.
 
-Replies always come by whisper. Nothing is sent inside an instance. Every 10 minutes, each available crafter sends their professions again. The directory keeps a crafter for 10 days after their last announce (1 to 60, configurable).
+Replies always come by whisper. Nothing is sent inside an instance or during a messaging lockdown (boss, PvP). Messages from the other faction are ignored. Every 10 minutes, each available crafter sends their professions again. The directory keeps a crafter for 10 days after their last announce (1 to 60, configurable).
 
 ## To check in game
 

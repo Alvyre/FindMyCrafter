@@ -140,8 +140,17 @@ ChatFrame1 = NewWidget("ScrollingMessageFrame", UIParent)
 RAID_CLASS_COLORS = setmetatable({}, { __index = function(_, k) return { colorStr = "ffffffff", r = 1, g = 1, b = 1 } end })
 
 -- Player ------------------------------------------------------------------------------
-PLAYER = { name = "Alvyre", realm = "", class = "MAGE", zone = "Stormwind", guild = false, instance = false }
-function UnitName(u) if u == "player" then return PLAYER.name end end
+PLAYER = { name = "Alvyre", realm = "", class = "MAGE", zone = "Stormwind", guild = false, instance = false,
+    faction = "Alliance", afk = false, combat = false, group = nil, npc = nil, lockdown = false }
+function UnitFactionGroup() return PLAYER.faction end
+function UnitIsAFK() return PLAYER.afk end
+function InCombatLockdown() return PLAYER.combat end
+function IsInGroup() return PLAYER.group ~= nil end
+function IsInRaid() return PLAYER.group == "RAID" end
+GUILD_ROSTER = {}
+function GetNumGuildMembers() return #GUILD_ROSTER end
+function GetGuildRosterInfo(i) return GUILD_ROSTER[i] end
+function UnitName(u) if u == "player" then return PLAYER.name end if u == "NPC" then return PLAYER.npc end end
 function GetUnitName(u) if u == "player" then return PLAYER.name end end
 function UnitClass() return "Mage", PLAYER.class end
 function GetNormalizedRealmName() return PLAYER.realm end
@@ -163,7 +172,23 @@ function GetProfessionInfo(i)
 end
 C_TradeSkillUI = {}
 C_Spell = { GetSpellName = function(id) return string.format("Spell %d", id) end }
-C_Item = { GetItemNameByID = function(id) return string.format("Item %d", id) end }
+BAG_COUNTS = {}
+C_Item = { GetItemNameByID = function(id) return string.format("Item %d", id) end,
+    GetItemInfo = function(id) return string.format("Item %d", id), string.format("|cff1eff00|Hitem:%d::::|h[Item %d]|h|r", id, id) end,
+    GetItemCount = function(id) return BAG_COUNTS[id] or 0 end }
+TOOLTIP_POST = {}
+TooltipDataProcessor = { AddTooltipPostCall = function(kind, fn) table.insert(TOOLTIP_POST, fn) end }
+BNET_FRIENDS = {}   -- list of { gameAccountID, characterName }
+BNET_SENT = {}
+BNET_CLIENT_WOW = "WoW"
+function BNGetNumFriends() return #BNET_FRIENDS end
+function BNSendGameData(id, prefix, text) table.insert(BNET_SENT, { id = id, text = text }) end
+C_BattleNet = {
+    GetFriendNumGameAccounts = function() return 1 end,
+    GetFriendGameAccountInfo = function(i) local f = BNET_FRIENDS[i]; return { isOnline = true, clientProgram = "WoW", gameAccountID = f.gameAccountID, characterName = f.characterName } end,
+    GetFriendAccountInfo = function() return {} end,
+    GetGameAccountInfoByID = function(id) for _, f in ipairs(BNET_FRIENDS) do if f.gameAccountID == id then return { characterName = f.characterName } end end end,
+}
 C_ClassColor = { GetClassColor = function() return { WrapTextInColorCode = function(_, t) return t end } end }
 
 -- Chat channels and addon messages --------------------------------------------------
@@ -171,7 +196,8 @@ JOINED = {}             -- channel name -> number
 CHANNEL_MEMBERS = {}    -- names listed by ListChannelByName
 CHANNEL_DELIVERS = false
 SENT = {}               -- { prefix, text, chatType, target }
-Enum = { SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8 } }
+Enum = { SendAddonMessageResult = { Success = 0, AddonMessageThrottle = 3, ChannelThrottle = 8 },
+    TooltipDataType = { Item = 0 }, CraftingReagentType = { Basic = 1 } }
 function JoinTemporaryChannel(name)
     JOINED[name] = 5
     C_Timer.After(0.5, function() FireEvent("CHAT_MSG_CHANNEL_NOTICE", "YOU_JOINED", "", "", "5. " .. name, "", "", 0, 5, name) end)
@@ -186,6 +212,7 @@ function ChatFrame_RemoveChannel() end
 FILTERS = {}
 function ChatFrame_AddMessageEventFilter(event, fn) FILTERS[event] = fn end
 C_ChatInfo = {
+    InChatMessagingLockdown = function() return PLAYER.lockdown end,
     RegisterAddonMessagePrefix = function() return true end,
     SendAddonMessage = function(prefix, text, chatType, target)
         table.insert(SENT, { prefix = prefix, text = text, chatType = chatType, target = target })
@@ -210,7 +237,10 @@ SettingsPanel = NewWidget("Frame", UIParent)
 SlashCmdList = {}
 function issecretvalue() return false end
 function ChatEdit_InsertLink() return false end
-function ChatFrame_SendTell() end
+WHISPER_OPEN = {}
+local editBox = { Insert = function(_, t) WHISPER_OPEN.text = t end }
+function ChatFrame_SendTell(name) WHISPER_OPEN = { target = name } end
+function ChatEdit_GetActiveWindow() return editBox end
 function PlaySound() end
 SOUNDKIT = Stub
 STANDARD_TEXT_FONT = "font"

@@ -15,14 +15,14 @@ NS.DirectoryPresenter = DirectoryPresenter
 
 local RECENT_SECONDS = 15 * 60
 
-function DirectoryPresenter:Init(bus, directory, catalog, identity, formatter)
-    self.directory = directory
-    self.catalog = catalog
-    self.identity = identity
-    self.formatter = formatter
+-- deps: { bus, directory, catalog, identity, formatter, contacts, reports }
+function DirectoryPresenter:Init(deps)
+    for k, v in pairs(deps) do self[k] = v end
     self.filters = {}
     self.refresh = NS.Debounce(0.5, function() self:Refresh() end)
-    bus:Subscribe(NS.Events.DIRECTORY_UPDATED, function() self.refresh() end)
+    for _, event in ipairs({ "DIRECTORY_UPDATED", "CONTACTS_CHANGED", "REPORTS_CHANGED" }) do
+        self.bus:Subscribe(NS.Events[event], function() self.refresh() end)
+    end
 end
 
 function DirectoryPresenter:Attach(view)
@@ -44,7 +44,7 @@ function DirectoryPresenter:LanguageOptions()
     return options
 end
 
--- key: skillLineID | language | minLevel | zoneOnly | verifiedOnly | recentOnly
+-- key: skillLineID | language | minLevel | zoneOnly | verifiedOnly | recentOnly | favoritesOnly
 function DirectoryPresenter:SetFilter(key, value)
     self.filters[key] = value or nil
     self:Refresh()
@@ -62,16 +62,20 @@ end
 function DirectoryPresenter:Refresh()
     if not (self.view and self.view:IsVisible()) then return end
     local filter = self:BuildFilter()
-    local rows = {}
+    local favorites, others = {}, {}
     for _, row in ipairs(self.directory:Query(filter)) do
         local e = row.entry
-        local c = { key = row.key, name = e.name, classFile = e.classFile, languages = e.languages,
-            source = e.source, lastSeen = e.lastSeen, professions = e.professions }
-        if filter.skillLineID then
-            c.skillLineID = filter.skillLineID
-            c.level = e.professions[filter.skillLineID].level
+        local favorite = self.contacts:IsFavorite(row.key)
+        if not self.contacts:IsBlocked(row.key) and (favorite or not self.filters.favoritesOnly) then
+            local c = { key = row.key, name = e.name, classFile = e.classFile, languages = e.languages,
+                source = e.source, lastSeen = e.lastSeen, professions = e.professions, note = e.note, demo = e.demo }
+            if filter.skillLineID then
+                c.skillLineID = filter.skillLineID
+                c.level = e.professions[filter.skillLineID].level
+            end
+            table.insert(favorite and favorites or others, self.formatter:Format(c))
         end
-        rows[#rows + 1] = self.formatter:Format(c)
     end
-    self.view:ShowRows(rows, L.DIRECTORY_EMPTY)
+    for _, vm in ipairs(others) do favorites[#favorites + 1] = vm end
+    self.view:ShowRows(favorites, L.DIRECTORY_EMPTY)
 end

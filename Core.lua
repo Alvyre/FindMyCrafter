@@ -10,7 +10,7 @@
 local ADDON, NS = ...
 local L = NS.L
 
-NS.VERSION = "0.1.0"
+NS.VERSION = "0.2.0"
 NS.DEBUG = false
 
 function NS.Print(fmt, ...)
@@ -57,6 +57,23 @@ function NS.Debounce(delay, fn)
             if mine == generation then NS.SafeCall(fn, unpack(args, 1, n)) end
         end)
     end
+end
+
+-- Is `name` (bare or "Name-Realm") in our guild? Reads the roster, cached 60 seconds.
+local guildCache, guildCacheAt = {}, -math.huge
+function NS.IsGuildMember(name)
+    if type(name) ~= "string" or not (IsInGuild and IsInGuild()) or not GetGuildRosterInfo then return false end
+    if GetTime() - guildCacheAt > 60 then
+        guildCache, guildCacheAt = {}, GetTime()
+        for i = 1, (GetNumGuildMembers and GetNumGuildMembers() or 0) do
+            local full = GetGuildRosterInfo(i)
+            if type(full) == "string" and not NS.IsSecret(full) then
+                guildCache[full] = true
+                guildCache[full:match("^(.-)%-") or full] = true
+            end
+        end
+    end
+    return guildCache[name] == true or guildCache[name:match("^(.-)%-") or name] == true
 end
 
 -- Shallow copy of a list.

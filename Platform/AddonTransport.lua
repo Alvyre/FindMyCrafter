@@ -36,9 +36,23 @@ function AddonTransport:Subscribe(prefix, fn)
     list[#list + 1] = fn
 end
 
+-- Midnight blocks addon messages during boss encounters and PvP matches.
+local function Locked()
+    local info = C_ChatInfo
+    for _, name in ipairs({ "InChatMessagingLockdown", "AreOutgoingAddonChatMessagesRestricted" }) do
+        local fn = info and info[name]
+        if fn then
+            local ok, locked = pcall(fn)
+            if ok and locked == true then return true end
+        end
+    end
+    return false
+end
+
 function AddonTransport:CanSend()
     if not (C_ChatInfo and C_ChatInfo.SendAddonMessage) then return false end
-    return not (IsInInstance and IsInInstance())
+    if IsInInstance and IsInInstance() then return false end
+    return not Locked()
 end
 
 local function IsThrottle(result)
@@ -57,6 +71,12 @@ end
 -- Returns OK, THROTTLED (try again later) or FAILED (drop the message).
 function AddonTransport:Send(prefix, text, chatType, target)
     if not self:CanSend() then return AddonTransport.THROTTLED end
+    local bnet = chatType == "WHISPER" and type(target) == "string" and tonumber(target:match("^bn:(%d+)$"))
+    if bnet then
+        if not BNSendGameData then return AddonTransport.FAILED end
+        local ok = pcall(BNSendGameData, bnet, prefix, text)
+        return ok and AddonTransport.OK or AddonTransport.FAILED
+    end
     local ok, result = pcall(C_ChatInfo.SendAddonMessage, prefix, text, chatType, target)
     if not ok then return AddonTransport.FAILED end
     if IsThrottle(result) then return AddonTransport.THROTTLED end
@@ -69,4 +89,22 @@ function AddonTransport:CHAT_MSG_ADDON(prefix, text, chatType, sender)
     if not list or NS.IsSecret(text) or NS.IsSecret(sender) then return end
     if type(text) ~= "string" or type(sender) ~= "string" then return end
     for _, fn in ipairs(list) do NS.SafeCall(fn, text, chatType, sender) end
+end
+
+-- Name of the character behind a Battle.net game account, or "bn:<id>" when Forever
+-- hides it. Messages sent back to "bn:<id>" go through BNSendGameData again.
+function AddonTransport.BattleNetSender(gameAccountID)
+    local g = C_BattleNet and C_BattleNet.GetGameAccountInfoByID and C_BattleNet.GetGameAccountInfoByID(gameAccountID)
+    local name = g and g.characterName
+    if type(name) ~= "string" or name == "" or NS.IsSecret(name) then
+        return string.format("bn:%d", gameAccountID)
+    end
+    if g.realmName and g.realmName ~= "" then return string.format("%s-%s", name, g.realmName) end
+    return name
+end
+
+-- Battle.net addon data: prefix, text, channel, sender's game account id.
+function AddonTransport:BN_CHAT_MSG_ADDON(prefix, text, _, gameAccountID)
+    if NS.IsSecret(gameAccountID) or type(gameAccountID) ~= "number" then return end
+    self:CHAT_MSG_ADDON(prefix, text, "WHISPER", AddonTransport.BattleNetSender(gameAccountID))
 end

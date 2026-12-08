@@ -10,7 +10,8 @@
 --
 -- Read() returns a snapshot, or nil when nothing readable is open:
 --   { skillLineID, level, maxLevel, linkedPlayer = name or nil,
---     recipes = { { recipeID, itemID, name }, ... } }   -- learned recipes only
+--     recipes = { { recipeID, itemID, name, reagents, hasCooldown, cooldownEnd }, ... } }
+--   learned recipes only; reagents = { { itemID, count } }, basic reagents only.
 
 local ADDON, NS = ...
 
@@ -27,9 +28,32 @@ end
 
 local function Call(fn, ...)
     if not fn then return nil end
-    local ok, a, b = pcall(fn, ...)
-    if ok then return a, b end
+    local ok, a, b, c, d = pcall(fn, ...)
+    if ok then return a, b, c, d end
     return nil
+end
+
+local MAX_REAGENTS = 8
+
+-- Basic reagents of a schematic: { { itemID, count } }.
+local function Reagents(schematic)
+    local out = {}
+    for _, slot in ipairs(schematic and schematic.reagentSlotSchematics or {}) do
+        local basic = Enum and Enum.CraftingReagentType and Enum.CraftingReagentType.Basic
+        local reagent = slot.reagents and slot.reagents[1]
+        if reagent and reagent.itemID and (basic == nil or slot.reagentType == basic) and #out < MAX_REAGENTS then
+            out[#out + 1] = { itemID = reagent.itemID, count = tonumber(slot.quantityRequired) or 1 }
+        end
+    end
+    return out
+end
+
+-- hasCooldown, end time (time() based, 0 when ready).
+local function Cooldown(recipeID)
+    local cooldown, _, charges, maxCharges = Call(C_TradeSkillUI.GetRecipeCooldown, recipeID)
+    if cooldown == nil and not (maxCharges and maxCharges > 0) then return false, 0 end
+    if (cooldown or 0) > 0 and not (charges and charges > 0) then return true, time() + math.floor(cooldown) end
+    return true, 0
 end
 
 function ModernRecipeReader:Read()
@@ -46,7 +70,9 @@ function ModernRecipeReader:Read()
         if info and info.learned and not info.isRecraft then
             local schematic = Call(ui.GetRecipeSchematic, recipeID, false)
             local itemID = schematic and schematic.outputItemID or 0
-            recipes[#recipes + 1] = { recipeID = recipeID, itemID = itemID or 0, name = info.name }
+            local hasCooldown, cooldownEnd = Cooldown(recipeID)
+            recipes[#recipes + 1] = { recipeID = recipeID, itemID = itemID or 0, name = info.name,
+                reagents = Reagents(schematic), hasCooldown = hasCooldown or nil, cooldownEnd = cooldownEnd }
         end
     end
     return {

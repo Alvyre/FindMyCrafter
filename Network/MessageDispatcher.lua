@@ -16,13 +16,18 @@ NS.MessageDispatcher = MessageDispatcher
 -- Which chat type each message type may arrive on. Anything else is ignored: a reply
 -- only comes by whisper. Broadcasts come on the channel, or by whisper and guild when
 -- the channel doesn't deliver (see Broadcaster).
-local BROADCAST = { CHANNEL = true, WHISPER = true, GUILD = true }
+local BROADCAST = { CHANNEL = true, WHISPER = true, GUILD = true, PARTY = true, RAID = true }
+local DIRECT = { WHISPER = true }
 local ALLOWED = {
-    A = BROADCAST,
-    Q = BROADCAST,
-    R = { WHISPER = true },
-    B = BROADCAST,
+    A = BROADCAST, Q = BROADCAST, B = BROADCAST, S = BROADCAST, U = BROADCAST, D = BROADCAST,
+    R = DIRECT, G = DIRECT, N = DIRECT,
 }
+
+-- A Battle.net friend whose character name the game hides arrives as "bn:<id>": we can
+-- answer their query, nothing else (no name to list).
+local function IsBattleNetToken(sender)
+    return sender:match("^bn:%d+$") ~= nil
+end
 
 function MessageDispatcher:Init(codec, identity)
     self.codec = codec
@@ -35,14 +40,30 @@ function MessageDispatcher:Register(messageType, handler)
     self.handlers[messageType] = handler
 end
 
+-- Optional guard called before any handler: guard(context) returns false to drop the
+-- message (players blocked locally or blacklisted by reports).
+function MessageDispatcher:SetGuard(guard)
+    self.guard = guard
+end
+
 function MessageDispatcher:OnMessage(text, chatType, rawSender)
     if self.identity:IsMe(rawSender) then return end
     local msg = self.codec:Decode(text)
     if not msg or not (ALLOWED[msg.type] and ALLOWED[msg.type][chatType]) then return end
     local handler = self.handlers[msg.type]
     if not handler then return end
-    local key, name = self.identity:Normalize(rawSender)
-    name = self.identity:CleanName(name)
+    -- The other faction can't trade with us: ignore it whatever the message.
+    if not self.identity:SameSide(msg.faction) then return end
+    local key, name
+    if IsBattleNetToken(rawSender) then
+        if msg.type ~= "Q" then return end
+        key, name = rawSender, rawSender
+    else
+        key, name = self.identity:Normalize(rawSender)
+        name = self.identity:CleanName(name)
+    end
     if not key or not name then return end
-    handler:Handle(msg, { sender = key, name = name, rawSender = rawSender })
+    local context = { sender = key, name = name, rawSender = rawSender, chatType = chatType }
+    if self.guard and not self.guard(context, msg) then return end
+    handler:Handle(msg, context)
 end

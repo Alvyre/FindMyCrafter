@@ -14,8 +14,11 @@ local Widgets = NS.Widgets
 local CrafterRowFormatter = NS.Class()
 NS.CrafterRowFormatter = CrafterRowFormatter
 
-function CrafterRowFormatter:Init(catalog)
+function CrafterRowFormatter:Init(catalog, contacts, reports, actions)
     self.catalog = catalog
+    self.contacts = contacts
+    self.reports = reports
+    self.actions = actions
 end
 
 -- All professions of an entry, best level first: "Alchemy 245, Mining 120".
@@ -28,26 +31,49 @@ function CrafterRowFormatter:ProfessionList(professions)
     return table.concat(parts, ", ")
 end
 
+-- "Name", with a star for a favorite, "(via Alt)" for an answer made for an alt, and a
+-- red mark for a player reported as a thief.
+function CrafterRowFormatter:DisplayName(c)
+    local name = Widgets.ClassColoredName(c.name, c.classFile)
+    if self.contacts:IsFavorite(c.key) then name = string.format("|cffffd100*|r %s", name) end
+    if c.alt then name = string.format("%s |cff999999(%s)|r", name, string.format(L.VIA_ALT, c.alt)) end
+    if self.reports:IsBlacklisted(c.key) then name = string.format("|cffff4040!|r %s", name) end
+    if c.demo then name = string.format("%s |cff999999%s|r", name, L.DEMO_BADGE) end
+    return name
+end
+
+local function CooldownText(minutes)
+    if minutes == 0 then return L.COOLDOWN_READY end
+    if minutes < 120 then return string.format(L.COOLDOWN_MINUTES, minutes) end
+    return string.format(L.COOLDOWN_HOURS, math.ceil(minutes / 60))
+end
+
 -- c: { key, name, classFile, languages, source, lastSeen, professions or skillLineID + level,
---      recipes = { { recipeID, itemID } } }
-function CrafterRowFormatter:Format(c)
+--      recipes = { { recipeID, itemID, cooldownMinutes } }, note, alt, reagents, demo }
+-- whisperText: text typed in the whisper box when the row's button is pressed.
+function CrafterRowFormatter:Format(c, whisperText)
     local profession
     if c.skillLineID then
         profession = Widgets.Profession(self.catalog, c.skillLineID, c.level)
     else
         profession = self:ProfessionList(c.professions)
     end
-    local catalog = self.catalog
+    local catalog, reports = self.catalog, self.reports
+    local whisperTo = c.key
+    if c.demo or (type(c.key) == "string" and c.key:match("^bn:")) then whisperTo = nil end
     return {
-        name = Widgets.ClassColoredName(c.name, c.classFile),
+        name = self:DisplayName(c),
         languages = Widgets.Languages(c.languages),
         profession = profession,
         source = Widgets.SourceBadge(c.source),
         seen = c.answered and L.ONLINE or Widgets.Ago(c.lastSeen),
-        target = c.key,
+        target = whisperTo,
+        whisperText = whisperText,
+        menu = not c.demo and function() return self.actions:Items(c.key) end or nil,
         tooltip = function(tooltip)
             tooltip:AddLine(Widgets.ClassColoredName(c.name, c.classFile))
             tooltip:AddLine(Widgets.SourceBadge(c.source))
+            if c.note then tooltip:AddLine(string.format("\"%s\"", c.note), 1, 0.82, 0, true) end
             if c.professions then
                 for id, p in pairs(c.professions) do
                     tooltip:AddLine(Widgets.Profession(catalog, id, p.level), 1, 1, 1)
@@ -56,9 +82,26 @@ function CrafterRowFormatter:Format(c)
             for _, r in ipairs(c.recipes or {}) do
                 local name = r.itemID > 0 and C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(r.itemID)
                 name = name or (C_Spell and C_Spell.GetSpellName and C_Spell.GetSpellName(r.recipeID))
+                if name and r.cooldownMinutes then name = string.format("%s (%s)", name, CooldownText(r.cooldownMinutes)) end
                 if name then tooltip:AddLine(string.format("- %s", name), 0.8, 0.8, 0.8) end
             end
+            if c.reagents and #c.reagents > 0 then
+                tooltip:AddLine(L.REAGENTS, 1, 0.82, 0)
+                for _, r in ipairs(c.reagents) do
+                    local have = C_Item and C_Item.GetItemCount and C_Item.GetItemCount(r.itemID, true) or 0
+                    local color = have >= r.count and "ff40c040" or "ffff6060"
+                    local name = C_Item and C_Item.GetItemNameByID and C_Item.GetItemNameByID(r.itemID) or string.format("item:%d", r.itemID)
+                    tooltip:AddLine(string.format("|c%s%d/%d|r %s", color, have, r.count, name), 0.9, 0.9, 0.9)
+                end
+            end
+            local count, reasons = reports:Summary(c.key)
+            if count > 0 then
+                tooltip:AddLine(string.format(L.REPORTED_TOOLTIP, count, reasons), 1, 0.25, 0.25, true)
+                local dispute = reports.repository:Dispute(c.key)
+                if dispute then tooltip:AddLine(L[string.format("DISPUTE_%d", dispute)], 1, 0.6, 0.6, true) end
+            end
             if c.source == "chat" then tooltip:AddLine(L.UNVERIFIED_HINT, 0.7, 0.7, 0.7, true) end
+            if not c.demo then tooltip:AddLine(L.ROW_MENU_HINT, 0.5, 0.5, 0.5) end
         end,
     }
 end

@@ -19,14 +19,16 @@ local MAX_TEXT_RESULTS = 10
 local SEEN_TTL = 300
 local DELAY_MIN, DELAY_MAX = 0.5, 3
 
--- deps: { policy, characters, settings, codec, queue, clock }
+-- deps: { policy, characters, settings, identity, codec, queue, clock }
 function ResponderService:Init(deps)
     for k, v in pairs(deps) do self[k] = v end
     self.clock = self.clock or GetTime
     self.seen = {}          -- "queryId:sender" -> time
     self.replies = {}       -- times of recent replies
+    -- Chain of responsibility: every check must pass.
     self.checks = {
-        function(_, _) return self.policy:IsAvailable() end,
+        function(_, _) return self.policy:CanAnswer() end,
+        function(_, context) return self.policy:SharesWith(context) end,
         function(msg, context) return self:FirstTime(msg, context) end,
         function(_, _) return self:UnderRateLimit() end,
     }
@@ -52,31 +54,60 @@ function ResponderService:UnderRateLimit()
     return #recent < MAX_REPLIES_PER_MINUTE
 end
 
--- Matching recipes grouped by profession: { [skillLineID] = { recipes } }.
+-- Matching recipes grouped by character and profession: list of
+-- { owner, skillLineID, recipes }. Other characters only with "answer for my alts".
 function ResponderService:Matches(msg)
-    local found = self.characters:FindRecipes(msg, function(id) return self.policy:IsShared(id) end)
+    local isShared = function(id) return self.policy:IsShared(id) end
+    local found
+    if self.settings:Get("answerForAlts") then
+        found = self.characters:FindRecipesAll(msg, isShared)
+    else
+        found = self.characters:FindRecipes(msg, isShared)
+    end
     if msg.kind == "text" then
         while #found > MAX_TEXT_RESULTS do table.remove(found) end
     end
-    local groups = {}
+    local groups, order = {}, {}
     for _, r in ipairs(found) do
-        groups[r.skillLineID] = groups[r.skillLineID] or {}
-        table.insert(groups[r.skillLineID], r)
+        local id = string.format("%s:%d", r.owner, r.skillLineID)
+        if not groups[id] then
+            groups[id] = { owner = r.owner, skillLineID = r.skillLineID, recipes = {} }
+            order[#order + 1] = groups[id]
+        end
+        table.insert(groups[id].recipes, r)
     end
-    return groups
+    return order
+end
+
+-- Minutes left on a recipe cooldown (0 = ready), nil for a recipe without cooldown.
+local function CooldownMinutes(r)
+    if not r.hasCooldown then return nil end
+    local left = (r.cooldownEnd or 0) - time()
+    return left > 0 and math.ceil(left / 60) or 0
 end
 
 -- Builds the reply strings for a query, or nil when we have nothing to offer.
+-- Item and recipe queries also get the reagents of the first matching recipe.
 function ResponderService:BuildReplies(msg)
     local groups = self:Matches(msg)
-    if next(groups) == nil then return nil end
-    local professions = self.characters:Professions()
-    local texts = {}
-    for skillLineID, recipes in pairs(groups) do
-        local p = professions[skillLineID]
-        local encoded = self.codec:Encode({ type = "R", queryId = msg.queryId, languages = self.settings:Get("languages"),
-            skillLineID = skillLineID, level = p and p.level or 0, recipes = recipes })
-        for _, text in ipairs(encoded) do texts[#texts + 1] = text end
+    if #groups == 0 then return nil end
+    local me = self.identity:MyKey()
+    local texts, reagentsSent = {}, false
+    local function add(list) for _, text in ipairs(list) do texts[#texts + 1] = text end end
+    for _, g in ipairs(groups) do
+        local p = self.characters:ProfessionsOf(g.owner)[g.skillLineID]
+        local recipes = {}
+        for i, r in ipairs(g.recipes) do
+            recipes[i] = { recipeID = r.recipeID, itemID = r.itemID, cooldownMinutes = CooldownMinutes(r) }
+        end
+        add(self.codec:Encode({ type = "R", queryId = msg.queryId, languages = self.settings:Get("languages"),
+            skillLineID = g.skillLineID, level = p and p.level or 0, faction = self.identity:MyFaction(),
+            alt = g.owner ~= me and self.characters:NameOf(g.owner) or nil, recipes = recipes }))
+        local first = g.recipes[1]
+        if msg.kind ~= "text" and not reagentsSent and first.reagents then
+            reagentsSent = true
+            add(self.codec:Encode({ type = "G", queryId = msg.queryId, recipeID = first.recipeID, reagents = first.reagents }))
+        end
     end
     return texts
 end

@@ -24,6 +24,9 @@ NS.Events = {
     DELIVERY_MODE_CHANGED = "DELIVERY_MODE_CHANGED",   -- "channel" or "whisper"
     QUERY_STARTED = "QUERY_STARTED",                   -- query
     QUERY_RESULTS_UPDATED = "QUERY_RESULTS_UPDATED",   -- query, results
+    CONTACTS_CHANGED = "CONTACTS_CHANGED",             -- key: favorite, blocked or trusted changed
+    REPORTS_CHANGED = "REPORTS_CHANGED",               -- key: reports about this player changed
+    WATCH_CHANGED = "WATCH_CHANGED",                   -- itemID
 }
 
 local EventBus = NS.Class()

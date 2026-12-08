@@ -69,6 +69,20 @@ function PlayerIdentity:MyClass()
     return class
 end
 
+-- "A" (Alliance), "H" (Horde) or "N" (neutral, unknown): sent in messages so that each
+-- side only lists crafters it can trade with.
+local FACTIONS = { Alliance = "A", Horde = "H" }
+function PlayerIdentity:MyFaction()
+    local faction = UnitFactionGroup and UnitFactionGroup("player")
+    return FACTIONS[faction] or "N"
+end
+
+-- Can two factions trade? Unknown ("N" or nil) never blocks.
+function PlayerIdentity:SameSide(faction)
+    local mine = self:MyFaction()
+    return faction == nil or faction == "" or faction == "N" or mine == "N" or faction == mine
+end
+
 function PlayerIdentity:CurrentZone()
     local zone = GetRealZoneText and GetRealZoneText() or ""
     if NS.IsSecret(zone) then return "" end
