@@ -97,5 +97,6 @@ function ChatAdCollector:CHAT_MSG_CHANNEL(text, sender, _, _, _, _, zoneChannelI
     end
     ad.key, ad.name, ad.classFile = key, name, classFile
     ad.zone = self.identity:CurrentZone()
+    ad.relayable = true
     self:Observe(ad)
 end

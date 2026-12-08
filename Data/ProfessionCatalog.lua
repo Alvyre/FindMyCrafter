@@ -16,23 +16,25 @@ NS.ProfessionCatalog = ProfessionCatalog
 -- names: enUS, frFR, deDE, esES (esMX uses the same words). Used as a fallback when the
 -- game gives no name, and to spot profession names in chat whatever the writer's language.
 -- crafters: what players call the crafter ("tailleur dispo"), lower case, chat only.
+-- gathering = true: herbalism, mining and skinning. Still read from every source (chat
+-- detection, UsedIn profiles), but never listed, shared or shown in the windows.
 local PROFESSIONS = {
     [164] = { crafts = true, names = { "Blacksmithing", "Forge", "Schmiedekunst", "Herrería" }, crafters = { "blacksmith", "forgeron", "schmied", "herrero" } },
     [165] = { crafts = true, names = { "Leatherworking", "Travail du cuir", "Lederverarbeitung", "Peletería" }, crafters = { "leatherworker", "travailleur du cuir", "lederer", "peletero" } },
     [171] = { crafts = true, names = { "Alchemy", "Alchimie", "Alchemie", "Alquimia" }, crafters = { "alchemist", "alchimiste", "alchemist", "alquimista" } },
-    [182] = { crafts = false, names = { "Herbalism", "Herboristerie", "Kräuterkunde", "Herboristería" }, crafters = { "herbalist", "herboriste", "kräutersammler", "herborista" } },
+    [182] = { crafts = false, gathering = true, names = { "Herbalism", "Herboristerie", "Kräuterkunde", "Herboristería" }, crafters = { "herbalist", "herboriste", "kräutersammler", "herborista" } },
     [185] = { crafts = true, names = { "Cooking", "Cuisine", "Kochkunst", "Cocina" }, crafters = { "cook", "cuisinier", "koch", "cocinero" } },
-    [186] = { crafts = true, names = { "Mining", "Minage", "Bergbau", "Minería" }, crafters = { "miner", "mineur", "bergbauer", "minero" } },
+    [186] = { crafts = false, gathering = true, names = { "Mining", "Minage", "Bergbau", "Minería" }, crafters = { "miner", "mineur", "bergbauer", "minero" } },
     [197] = { crafts = true, names = { "Tailoring", "Couture", "Schneiderei", "Sastrería" }, crafters = { "tailor", "tailleur", "couturier", "schneider", "sastre" } },
     [202] = { crafts = true, names = { "Engineering", "Ingénierie", "Ingenieurskunst", "Ingeniería" }, crafters = { "engineer", "ingénieur", "ingenieur", "ingeniero" } },
     [333] = { crafts = true, names = { "Enchanting", "Enchantement", "Verzauberkunst", "Encantamiento" }, crafters = { "enchanter", "enchanteur", "verzauberer", "encantador" } },
     [356] = { crafts = false, names = { "Fishing", "Pêche", "Angeln", "Pesca" }, crafters = { "fisherman", "pêcheur", "angler", "pescador" } },
-    [393] = { crafts = false, names = { "Skinning", "Dépeçage", "Kürschnerei", "Desuello" }, crafters = { "skinner", "dépeceur", "kürschner", "desollador" } },
+    [393] = { crafts = false, gathering = true, names = { "Skinning", "Dépeçage", "Kürschnerei", "Desuello" }, crafters = { "skinner", "dépeceur", "kürschner", "desollador" } },
     [129] = { crafts = true, names = { "First Aid", "Secourisme", "Erste Hilfe", "Primeros auxilios" }, crafters = { "medic", "secouriste", "sanitäter", "socorrista" } },
 }
 
--- Display order: crafting professions first, then gathering ones.
-local ORDER = { 171, 164, 333, 202, 165, 197, 185, 129, 186, 182, 393, 356 }
+-- Display order of the listed professions (gathering ones left out).
+local ORDER = { 171, 164, 333, 202, 165, 197, 185, 129, 356 }
 
 function ProfessionCatalog:Init()
     self.professions = PROFESSIONS
@@ -48,8 +50,23 @@ function ProfessionCatalog:Crafts(id)
     return p ~= nil and p.crafts
 end
 
+function ProfessionCatalog:IsGathering(id)
+    local p = self.professions[id]
+    return p ~= nil and p.gathering == true
+end
+
+-- Professions shown in lists, filters and settings, in display order.
 function ProfessionCatalog:Ids()
     return ORDER
+end
+
+-- The professions of a table ([id] = data) that the windows show: gathering ones dropped.
+function ProfessionCatalog:Listed(professions)
+    local out = {}
+    for id, p in pairs(professions or {}) do
+        if not self:IsGathering(id) then out[id] = p end
+    end
+    return out
 end
 
 -- Base profession of a skill line: some APIs return a variant (expansion) id.

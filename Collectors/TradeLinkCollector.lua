@@ -37,7 +37,8 @@ function TradeLinkCollector:Owner(guid, sender)
     return sender, nil
 end
 
-function TradeLinkCollector:OnChat(event, text, sender, guid)
+-- gameChannel: the link was pasted in a game channel (Trade, General): it may be relayed.
+function TradeLinkCollector:OnChat(event, text, sender, guid, gameChannel)
     if not self:CanReadChat() or NS.IsSecret(text) then return end
     for _, link in ipairs(self.linkParser:TradeLinks(text)) do
         local skillLineID = self.catalog:BaseId(link.skillLineID)
@@ -50,6 +51,8 @@ function TradeLinkCollector:OnChat(event, text, sender, guid)
                     key = key, name = name, classFile = self.identity:CleanClass(classFile),
                     zone = LOCAL_CHAT[event] and self.identity:CurrentZone() or nil,
                     professions = { [skillLineID] = { level = 0 } },
+                    tradeLinks = link.link and { [skillLineID] = link.link } or nil,
+                    relayable = gameChannel or nil,
                 })
             end
         end
@@ -71,10 +74,12 @@ function TradeLinkCollector:OnLinkedWindow(snapshot)
     })
 end
 
--- Every chat event carries (text, sender, ...) and the sender's GUID as argument 12.
+-- Every chat event carries (text, sender, ...), the game channel id as argument 7 (0 for
+-- custom channels and other chat types) and the sender's GUID as argument 12.
 local function Handler(event)
-    return function(self, text, sender, _, _, _, _, _, _, _, _, _, guid)
-        self:OnChat(event, text, sender, guid)
+    return function(self, text, sender, _, _, _, _, zoneChannelID, _, _, _, _, guid)
+        local gameChannel = event == "CHAT_MSG_CHANNEL" and type(zoneChannelID) == "number" and zoneChannelID ~= 0
+        self:OnChat(event, text, sender, guid, gameChannel)
     end
 end
 

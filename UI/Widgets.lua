@@ -80,48 +80,97 @@ function Widgets.Whisper(target, text)
     if box and box.Insert then box:Insert(text) end
 end
 
--- Context menu: one shared frame with a button per entry.
--- items: list of { label, fn, disabled }.
+-- Opens a profession link the way a click in the chat does (its recipe list).
+function Widgets.OpenTradeLink(link)
+    local data = NS.LinkParser.LinkData(link)
+    if not data or not SetItemRef then return false end
+    return pcall(SetItemRef, data, link, "LeftButton", DEFAULT_CHAT_FRAME)
+end
+
+-- Context menu: one shared frame with a button per entry, closed by a click elsewhere.
+-- items: list of { label, fn, disabled, checked }. width: at least 212.
+local MENU_ROW = 18
 local menu
-function Widgets.ShowMenu(owner, items)
-    if not menu then
-        menu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-        menu:SetFrameStrata("TOOLTIP")
-        if menu.SetBackdrop then
-            menu:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
-                edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
-                insets = { left = 3, right = 3, top = 3, bottom = 3 } })
-            menu:SetBackdropColor(0, 0, 0, 0.95)
-        end
-        menu.buttons = {}
-        menu:EnableMouse(true)
-        tinsert(UISpecialFrames, "FindMyCrafterMenu")
-        _G.FindMyCrafterMenu = menu
+
+local function CreateMenu()
+    menu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    menu:SetFrameStrata("TOOLTIP")
+    if menu.SetBackdrop then
+        menu:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 12,
+            insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+        menu:SetBackdropColor(0, 0, 0, 0.95)
     end
+    menu.buttons = {}
+    menu:EnableMouse(true)
+    tinsert(UISpecialFrames, "FindMyCrafterMenu")
+    _G.FindMyCrafterMenu = menu
+    pcall(menu.RegisterEvent, menu, "GLOBAL_MOUSE_DOWN")
+    menu:SetScript("OnEvent", function(self)
+        if not self:IsShown() or not MouseIsOver then return end
+        if MouseIsOver(self) or (self.owner and MouseIsOver(self.owner)) then return end
+        self:Hide()
+    end)
+    menu:SetScript("OnHide", function(self) self.owner = nil end)
+end
+
+local function MenuButton(i)
+    local b = menu.buttons[i]
+    if b then return b end
+    b = CreateFrame("Button", nil, menu)
+    b:SetHeight(MENU_ROW)
+    b:SetPoint("TOPLEFT", menu, "TOPLEFT", 6, -6 - (i - 1) * MENU_ROW)
+    b:SetPoint("RIGHT", menu, "RIGHT", -6, 0)
+    b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+    b.check = b:CreateTexture(nil, "ARTWORK")
+    b.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+    b.check:SetSize(14, 14)
+    b.check:SetPoint("LEFT", b, "LEFT", 2, 0)
+    b.label = Widgets.Label(b, "")
+    b.label:SetPoint("LEFT", b, "LEFT", 18, 0)
+    menu.buttons[i] = b
+    return b
+end
+
+function Widgets.ShowMenu(owner, items, width)
+    if not menu then CreateMenu() end
     for _, b in ipairs(menu.buttons) do b:Hide() end
     for i, item in ipairs(items) do
-        local b = menu.buttons[i]
-        if not b then
-            b = CreateFrame("Button", nil, menu)
-            b:SetSize(200, 18)
-            b:SetPoint("TOPLEFT", menu, "TOPLEFT", 6, -6 - (i - 1) * 18)
-            b:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
-            b.label = Widgets.Label(b, "")
-            b.label:SetPoint("LEFT", b, "LEFT", 4, 0)
-            menu.buttons[i] = b
-        end
+        local b = MenuButton(i)
         b.label:SetText(item.disabled and string.format("|cff808080%s|r", item.label) or item.label)
+        b.check:SetShown(item.checked == true)
         b:SetScript("OnClick", function()
             menu:Hide()
             if not item.disabled then item.fn() end
         end)
         b:Show()
     end
-    menu:SetSize(212, #items * 18 + 12)
+    menu:SetSize(math.max(212, width or 0), #items * MENU_ROW + 12)
     menu:ClearAllPoints()
     menu:SetPoint("TOPLEFT", owner, "BOTTOMLEFT", 0, 0)
+    menu.owner = owner
     menu:Show()
     return menu
+end
+
+function Widgets.MenuOwner()
+    return menu and menu:IsShown() and menu.owner or nil
+end
+
+function Widgets.HideMenu()
+    if menu then menu:Hide() end
+end
+
+-- Hover help: title in white, text in yellow, wrapped.
+function Widgets.Tooltip(frame, title, text)
+    if not title and not text then return end
+    frame:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        if title then GameTooltip:AddLine(title, 1, 1, 1) end
+        if text then GameTooltip:AddLine(text, 1, 0.82, 0, true) end
+        GameTooltip:Show()
+    end)
+    frame:SetScript("OnLeave", function() GameTooltip:Hide() end)
 end
 
 -- Building blocks ---------------------------------------------------------------------
@@ -152,28 +201,90 @@ function Widgets.CheckBox(parent, text, onClick)
     return cb
 end
 
--- A button that cycles through options ({ value, label }) on click; right click goes back.
-function Widgets.Cycler(parent, width, options, onChange)
+-- Drop-down list: a button showing the chosen option; a click opens the list.
+-- options: list of { value, label }; onChange(value) runs after the player picks one.
+function Widgets.Dropdown(parent, width, options, onChange)
     local b = Widgets.Button(parent, "", width)
-    b:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-    b.options = options
-    b.index = 1
-    function b:SetOptions(list)
-        self.options = list
-        self.index = math.min(self.index, #list)
-        self:SetText(list[self.index].label)
+    local arrow = b:CreateTexture(nil, "OVERLAY")
+    arrow:SetTexture("Interface\\ChatFrame\\UI-ChatIcon-ScrollDown-Up")
+    arrow:SetSize(16, 16)
+    arrow:SetPoint("RIGHT", b, "RIGHT", -4, 0)
+    local text = b:GetFontString()
+    if text then
+        text:ClearAllPoints()
+        text:SetPoint("LEFT", b, "LEFT", 8, 0)
+        text:SetPoint("RIGHT", arrow, "LEFT", -2, 0)
+        text:SetJustifyH("LEFT")
+        text:SetWordWrap(false)
+    end
+
+    function b:Label(value)
+        for _, o in ipairs(self.options) do
+            if o.value == value then return o.label end
+        end
+        return nil
+    end
+    function b:SetValue(value)
+        if self:Label(value) == nil then value = self.options[1].value end
+        self.value = value
+        self:SetText(self:Label(value))
     end
     function b:Value()
-        return self.options[self.index].value
+        return self.value
     end
-    b:SetScript("OnClick", function(self, mouse)
-        local step = mouse == "RightButton" and -1 or 1
-        self.index = (self.index - 1 + step) % #self.options + 1
-        self:SetText(self.options[self.index].label)
-        onChange(self:Value())
+    function b:SetOptions(list)
+        self.options = list
+        self:SetValue(self.value)
+    end
+    function b:Pick(value)
+        self:SetValue(value)
+        onChange(self.value)
+    end
+    b:SetScript("OnClick", function(self)
+        if Widgets.MenuOwner() == self then
+            Widgets.HideMenu()
+            return
+        end
+        local items = {}
+        for _, o in ipairs(self.options) do
+            items[#items + 1] = { label = o.label, checked = o.value == self.value, fn = function() self:Pick(o.value) end }
+        end
+        Widgets.ShowMenu(self, items, width)
     end)
-    b:SetOptions(options)
+    b.options = options
+    b:SetValue(options[1].value)
     return b
+end
+
+-- "[-] 10 min [+]": a number between min and max. format turns it into text.
+function Widgets.Stepper(parent, min, max, step, format, onChange)
+    local f = CreateFrame("Frame", nil, parent)
+    f:SetSize(120, 22)
+    local minus = Widgets.Button(f, "-", 24)
+    minus:SetPoint("LEFT", f, "LEFT", 0, 0)
+    local plus = Widgets.Button(f, "+", 24)
+    plus:SetPoint("RIGHT", f, "RIGHT", 0, 0)
+    local text = Widgets.Label(f, "", "GameFontHighlight")
+    text:SetPoint("CENTER", f, "CENTER", 0, 0)
+    function f:SetValue(value)
+        self.value = math.max(min, math.min(max, value or min))
+        text:SetText(string.format(format, self.value))
+        minus:SetEnabled(self.value > min)
+        plus:SetEnabled(self.value < max)
+    end
+    function f:Value()
+        return self.value
+    end
+    function f:Step(direction)
+        local fast = IsShiftKeyDown and IsShiftKeyDown() and 5 or 1
+        self:SetValue(self.value + direction * step * fast)
+        onChange(self.value)
+    end
+    minus:SetScript("OnClick", function() f:Step(-1) end)
+    plus:SetScript("OnClick", function() f:Step(1) end)
+    f.minus, f.plus = minus, plus
+    f:SetValue(min)
+    return f
 end
 
 function Widgets.EditBox(parent, width)
@@ -186,7 +297,8 @@ end
 
 -- Crafter row, shared by the search results and the directory:
 -- name | languages | profession | source | seen | [Whisper]
-local COLUMNS = { { "name", 150 }, { "languages", 60 }, { "profession", 150 }, { "source", 80 }, { "seen", 60 } }
+local PROFESSION_WIDTH = 150
+local COLUMNS = { { "name", 150 }, { "languages", 60 }, { "profession", PROFESSION_WIDTH }, { "source", 80 }, { "seen", 60 } }
 Widgets.ROW_HEIGHT = 22
 
 function Widgets.CrafterRow(parent, width)
@@ -204,8 +316,40 @@ function Widgets.CrafterRow(parent, width)
         fs:SetWidth(col[2] - 6)
         fs:SetWordWrap(false)
         row[col[1]] = fs
+        if col[1] == "profession" then row.professionX = x end
         x = x + col[2]
     end
+
+    -- Over the profession cell when the crafter pasted a profession link: a left click
+    -- opens their recipes (one link) or a list of their links (several).
+    local link = CreateFrame("Button", nil, row)
+    link:SetSize(PROFESSION_WIDTH - 6, Widgets.ROW_HEIGHT)
+    link:SetPoint("LEFT", row, "LEFT", row.professionX, 0)
+    link:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    link:SetScript("OnClick", function(self, mouse)
+        if mouse == "RightButton" then
+            if row.menu then Widgets.ShowMenu(row, row.menu()) end
+        elseif #row.links == 1 then
+            Widgets.OpenTradeLink(row.links[1].link)
+        else
+            local items = {}
+            for _, l in ipairs(row.links) do
+                items[#items + 1] = { label = l.label, fn = function() Widgets.OpenTradeLink(l.link) end }
+            end
+            Widgets.ShowMenu(self, items)
+        end
+    end)
+    link:SetScript("OnEnter", function()
+        if not row.tooltip then return end
+        GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+        row.tooltip(GameTooltip)
+        GameTooltip:AddLine(L.PROFESSION_LINK_HINT, 0.4, 0.8, 1)
+        GameTooltip:Show()
+    end)
+    link:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    link:Hide()
+    row.professionLink = link
+    row.links = {}
     row.whisper = Widgets.Button(row, L.WHISPER, 80)
     row.whisper:SetPoint("RIGHT", row, "RIGHT", -2, 0)
     row.whisper:SetScript("OnClick", function() Widgets.Whisper(row.target, row.whisperText) end)
@@ -218,13 +362,15 @@ function Widgets.CrafterRow(parent, width)
     row:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     -- vm: { name, languages, profession, source, seen, target, whisperText,
-    --       tooltip = function(tooltip), menu = function() return items end }
+    --       links = { { label, link } }, tooltip = function(tooltip), menu = function() return items end }
     function row:Render(vm)
         for _, col in ipairs(COLUMNS) do self[col[1]]:SetText(vm[col[1]] or "") end
         self.target = vm.target
         self.whisperText = vm.whisperText
         self.tooltip = vm.tooltip
         self.menu = vm.menu
+        self.links = vm.links or {}
+        self.professionLink:SetShown(#self.links > 0)
         self.whisper:SetShown(vm.target ~= nil)
         self:Show()
     end

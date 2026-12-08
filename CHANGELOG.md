@@ -1,3 +1,17 @@
+**v0.2.1** (draft, after the first game test)
+- Directory: drop-down lists for the profession and language filters; gathering professions (Herbalism, Mining, Skinning) removed from lists and never shared.
+- Fishing and First Aid start unshared.
+- Click the profession of a crafter who pasted a profession link to open their recipes.
+- Options page on two columns (canvas page, own window on clients without the Settings API).
+- Trade relay (option "tradeRelay", on by default): addon users in a city relay Trade and General crafter ads ("T" message), at most 8 crafters per batch every 60 to 120 s, each crafter once per 30 min across relayers, never relayed twice. Relayed entries stay unverified.
+
+**FR**
+- Annuaire : listes déroulantes pour les filtres de métier et de langue ; métiers de récolte (Herboristerie, Minage, Dépeçage) retirés des listes et jamais partagés.
+- Pêche et Secourisme ne sont pas partagés au départ.
+- Clic sur le métier d'un artisan qui a collé un lien de métier : ouvre ses recettes.
+- Page d'options sur deux colonnes (page canvas, fenêtre à part sans l'API Settings).
+- Relais Commerce (option « tradeRelay », activée par défaut) : les joueurs de l'addon en capitale relaient les annonces d'artisans de Commerce et Général (message « T »), 8 artisans max par lot toutes les 60 à 120 s, chaque artisan une fois par 30 min tous relais confondus, jamais relayé deux fois. Les entrées relayées restent non vérifiées.
+
 **v0.2.0** (draft, not tested in game yet)
 - New: thief reports shared between players, with a trade required first, weighted authors, a configurable threshold, expiry after 30 days and an answer for the reported player.
 - New: favorites and blocked players (right-click a crafter), watch list, Trade alert, crafter tooltip lines, prefilled whisper, rare recipe flag, search suggestions, reagents and cooldowns in answers, crafter note, demo mode (/fmc test), LibDataBroker launcher.

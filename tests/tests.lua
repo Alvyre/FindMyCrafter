@@ -395,5 +395,77 @@ local news = app.welcome:NewsText("0.1.0")
 check("what's new lists only newer versions", news:find("0.2.0", 1, true) ~= nil and news:find("0.1.0", 1, true) == nil)
 check("changelog top entry matches the addon version", ns.Changelog.CHANGES[1].version == ns.VERSION)
 
+-- 24. Adjustments after the first game test ----------------------------------------------
+local catalog = app.catalog
+local listed = {}
+for _, id in ipairs(catalog:Ids()) do listed[id] = true end
+check("gathering professions not listed", not listed[182] and not listed[186] and not listed[393] and listed[356] and listed[129])
+check("gathering profession never shared", app.policy:IsShared(186) == false)
+local profOptions = {}
+for _, o in ipairs(app.directoryPresenter:ProfessionOptions()) do profOptions[o.value or 0] = true end
+check("directory filter without gathering professions", profOptions[0] and profOptions[333] and not profOptions[182])
+local freshStore = {}
+local fresh = ns.Settings.New(freshStore, app.bus)
+check("fishing and first aid hidden by default", fresh:IsProfessionHidden(356) and fresh:IsProfessionHidden(129) and not fresh:IsProfessionHidden(197))
+fresh:SetProfessionHidden(356, false)
+local reloaded = ns.Settings.New(freshStore, app.bus)
+check("a shown fishing stays shown after reload", reloaded:IsProfessionHidden(356) == false)
+
+local data = "trade:Player-1-00AB:7411:333"
+local tlinks = lp:TradeLinks(string.format("WTS enchants |cffffd000|H%s|h[Enchantement]|h|r tips", data))
+check("trade link kept whole", tlinks[1] and tlinks[1].link == string.format("|cffffd000|H%s|h[Enchantement]|h|r", data), tlinks[1] and tlinks[1].link)
+check("forged trade link refused", ns.LinkParser.TradeLink("trade:x|h", "[a]") == nil and ns.LinkParser.TradeLink(data, "[a|Hb]") == nil)
+
+SENT = {}
+FireEvent("CHAT_MSG_CHANNEL", string.format("Enchanteur dispo |cffffd000|H%s|h[Enchantement]|h|r", data), "Annastasia", "", "2. Commerce", "", "", 2, 2, "Commerce", 0, 0, "")
+local anna = dir:Get("Annastasia")
+check("profession link stored with the crafter", anna and anna.tradeLinks and anna.tradeLinks[333] ~= nil)
+local vm = app.formatter:Format({ key = "Annastasia", name = "Annastasia", professions = anna.professions,
+    tradeLinks = anna.tradeLinks, source = anna.source, languages = {} })
+check("row offers the profession link", #vm.links == 1 and vm.profession:find("ffd000", 1, true) ~= nil)
+local opened
+SetItemRef = function(link, text, button) opened = link end
+ns.Widgets.OpenTradeLink(vm.links[1].link)
+check("click on the profession opens the link", opened == data, opened)
+
+Advance(130)
+local relayed = SentOf(nil, "T")
+local tm = relayed[1] and codec:Decode(relayed[1].text)
+check("Trade ad relayed to other addon users", tm and tm.crafters[1].name == "Annastasia" and tm.crafters[1].professions[1] == 333)
+SENT = {}
+FireEvent("CHAT_MSG_CHANNEL", "Enchanteur dispo, vos compos", "Annastasia", "", "2. Commerce", "", "", 2, 2, "Commerce", 0, 0, "")
+Advance(130)
+check("same crafter not relayed again within 30 min", #SentOf(nil, "T") == 0)
+
+local relayText = codec:Encode({ type = "T", zone = "Orgrimmar", faction = "A",
+    crafters = { { name = "Farmer", classFile = "DRUID", professions = { 171, 182 }, items = { 13446 } } } })[1]
+Receive(relayText, "WHISPER", "Relayer")
+local farmer = dir:Get("Farmer")
+check("relayed crafter stored unverified", farmer and farmer.source == "chat" and farmer.professions[171] and farmer.professions[182] == nil and farmer.knownItems[13446])
+Receive(codec:Encode({ type = "T", zone = "", faction = "A", crafters = { { name = "Other", professions = { 197 }, items = {} } } })[1], "WHISPER", "Relayer")
+check("one batch per relayer per 30 s", dir:Get("Other") == nil)
+SENT = {}
+Advance(130)
+check("relayed crafter never relayed again", #SentOf(nil, "T") == 0)
+app.settings:Set("tradeRelay", false)
+Advance(40)
+Receive(codec:Encode({ type = "T", zone = "", faction = "A", crafters = { { name = "Other", professions = { 197 }, items = {} } } })[1], "WHISPER", "Relayer2")
+check("relay off: nothing read", dir:Get("Other") == nil)
+app.settings:Set("tradeRelay", true)
+
+local picked
+local dd = ns.Widgets.Dropdown(UIParent, 150, { { value = false, label = "All" }, { value = 197, label = "Tailoring" } }, function(v) picked = v end)
+dd:Pick(197)
+check("dropdown picks a value", picked == 197 and dd:Value() == 197 and dd:GetText() == "Tailoring")
+dd:SetValue(999)
+check("dropdown falls back to the first option", dd:Value() == false and dd:GetText() == "All")
+local stepped
+local st = ns.Widgets.Stepper(UIParent, 1, 10, 1, "%d", function(v) stepped = v end)
+st:SetValue(10)
+st:Step(1)
+check("stepper stays in range", st:Value() == 10 and stepped == 10)
+check("settings page built on two columns", #app.settingsPanel.refreshers > 30, #app.settingsPanel.refreshers)
+app.settingsPanel:Refresh()
+
 table.insert(results, string.format("%d failed", failed))
 return table.concat(results, "\n") .. "\n"

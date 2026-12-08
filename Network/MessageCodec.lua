@@ -21,6 +21,7 @@
 --   D;1;code                                               reported player's answer (broadcast)
 --   B;1                                                    bye: unavailable     (broadcast)
 --   P;1;nonce                                              echo probe           (CHANNEL, to ourselves)
+--   T;1;zone;faction;name:class:prof.prof:item.item,...    Trade ads relayed    (broadcast)
 -- faction: A, H or N (unknown).
 -- Without channel delivery, A, Q and B travel by whisper and guild instead (Broadcaster).
 
@@ -298,14 +299,60 @@ SCHEMAS.P = {
     end,
 }
 
+-- Crafter ads seen in Trade or General, relayed for players far from a city. The
+-- receiver keeps them unverified. Up to 4 professions and 4 items per crafter.
+local MAX_RELAYED = 8
+local function DotList(ids, max)
+    local out = {}
+    for _, id in ipairs(ids or {}) do
+        if #out < max then out[#out + 1] = Base36.Encode(id) end
+    end
+    return table.concat(out, ".")
+end
+local function DotDecode(field, max)
+    local out = {}
+    for piece in string.gmatch(field or "", "[^.]+") do
+        local id = Base36.Decode(piece)
+        if id and id > 0 and #out < max then out[#out + 1] = id end
+    end
+    return out
+end
+SCHEMAS.T = {
+    encode = function(msg)
+        local items = {}
+        for _, c in ipairs(msg.crafters or {}) do
+            local name = CleanName(c.name)
+            local class = type(c.classFile) == "string" and c.classFile:match("^%u+$") or ""
+            if name and #items < MAX_RELAYED then
+                items[#items + 1] = string.format("%s:%s:%s:%s", name, class, DotList(c.professions, 4), DotList(c.items, 4))
+            end
+        end
+        return { CleanText(msg.zone, MAX_ZONE), Faction(msg.faction) }, items
+    end,
+    decode = function(fields, items)
+        local crafters = {}
+        for _, item in ipairs(items) do
+            local name, class, profs, ids = item:match("^([^:]+):(%u*):([%w.]*):([%w.]*)$")
+            name = CleanName(name)
+            if name and #crafters < MAX_RELAYED and #class <= 20 then
+                local c = { name = name, classFile = class ~= "" and class or nil,
+                    professions = DotDecode(profs, 4), items = DotDecode(ids, 4) }
+                if #c.professions > 0 or #c.items > 0 then crafters[#crafters + 1] = c end
+            end
+        end
+        if #crafters == 0 then return nil end
+        return { zone = CleanText(fields[1], MAX_ZONE), faction = Faction(fields[2]), crafters = crafters }
+    end,
+}
+
 SCHEMAS.B = {
     encode = function() return {}, nil end,
     decode = function() return {} end,
 }
 
 -- Number of header fields per type (the item list, when there is one, comes after).
-local HEADER_SIZE = { A = 5, Q = 4, R = 5, G = 2, N = 0, S = 0, U = 1, D = 1, B = 0, P = 1 }
-local HAS_ITEMS = { A = true, R = true, G = true, N = true, S = true }
+local HEADER_SIZE = { A = 5, Q = 4, R = 5, G = 2, N = 0, S = 0, U = 1, D = 1, B = 0, P = 1, T = 2 }
+local HAS_ITEMS = { A = true, R = true, G = true, N = true, S = true, T = true }
 
 -- Encoding --------------------------------------------------------------------------
 

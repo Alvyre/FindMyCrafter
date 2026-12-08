@@ -12,16 +12,18 @@ Addon for **World of Warcraft: Forever**, inspired by the crafter book of Dofus.
 
 - **Find a crafter**: `/fmc` opens the window. In the "Search" tab, shift-click an item or a recipe, or type part of its name: suggestions show while you type. Available crafters who know the recipe answer within a few seconds. Each row shows their name, languages, profession, the recipe cooldown and a "Whisper" button that prepares the message with the link, without sending it. A row's tooltip lists the reagents, with what you have in your bags and bank. "Rare recipe" flags an item only one or two crafters can make.
 - **Watch**: on an item search, the "Watch" button alerts you when a crafter of that item shows up.
-- **Directory**: the "Directory" tab lists known crafters, with filters for profession, minimum level, language, zone, verified crafters, recently seen ones and favorites. Only crafters of your faction show.
+- **Directory**: the "Directory" tab lists known crafters, with drop-down lists for profession and language, and filters for minimum level, language, zone, verified crafters, recently seen ones and favorites. Only crafters of your faction show.
 - **Right-click a crafter**: favorite (top of the list), block (hidden everywhere, their requests ignored), report a thief.
 - **Tooltips**: an item's tooltip tells which known crafters and which characters of your account can craft it.
-- **Availability**: one main switch and one box per profession. "Share my professions with" picks everyone (default), your guild or nobody. Away, in combat or in an instance, the addon pauses announces and answers.
+- **Availability**: one main switch and one box per profession (Fishing and First Aid start unchecked; gathering professions are never listed). "Share my professions with" picks everyone (default), your guild or nobody. Away, in combat or in an instance, the addon pauses announces and answers.
 - **Other characters** (off by default): the addon also answers with the recipes of your other characters on the same realm and side, with their name.
 - **Crafter note**: `/fmc note your mats, tips welcome` adds 40 characters to your announces.
 - **Trade alert**: when someone on Trade or General asks for an item you can craft, a notice offers to whisper them.
 - **Languages**: tick the languages you speak. Your client's language by default.
 - **Recipes**: open each profession window once so the addon can read your recipes, their reagents and cooldowns.
-- **Crafters without FindMyCrafter** (one option each): profession links pasted in chat, ads in Trade and General, guild professions, UsedIn profiles, Artisan Network users. The directory marks the first three sources "unverified" and never forwards these crafters.
+- **Crafters without FindMyCrafter** (one option each): profession links pasted in chat, ads in Trade and General, guild professions, UsedIn profiles, Artisan Network users. The directory marks the first three sources "unverified" and never forwards these crafters, except through the Trade relay.
+- **Trade relay** (option, on by default): in a city, you pass the crafter ads seen in Trade and General on to the other addon users; far from a city, you get theirs. At most 8 crafters per batch every 1 to 2 minutes, each crafter once per 30 minutes whoever relays it, and a relayed crafter is never relayed again. They stay "unverified".
+- **Profession links**: when a crafter pasted a profession link in chat, their profession shows in gold in the lists. Click it to open their recipes, as in the chat.
 - **Welcome and What's new**: on first launch a page presents the addon; after an update, a window lists the changes.
 - **Minimap button**: left-click opens the window, right-click the settings. Titan Panel, ElvUI and other LibDataBroker bars show the same launcher when another addon loads LibDataBroker.
 

@@ -37,7 +37,7 @@ local function BuildUI(app)
         watchList = app.watchList, autocomplete = app.autocomplete })
     local directory = NS.DirectoryPresenter.New({ bus = app.bus, directory = app.directory, catalog = app.catalog,
         identity = app.identity, formatter = formatter, contacts = app.contacts, reports = app.reports })
-    app.actions = actions
+    app.actions, app.formatter, app.directoryPresenter = actions, formatter, directory
     app.mainWindow = NS.MainWindow.New(app.bus, app.gateway, app.directory, {
         { label = L.TAB_SEARCH, create = function(parent) return NS.SearchView.New(parent, search) end },
         { label = L.TAB_DIRECTORY, create = function(parent) return NS.DirectoryView.New(parent, directory) end },
@@ -189,7 +189,7 @@ function NS.Bootstrap()
         bnet = app.bnet, prefix = NS.PREFIX })
 
     -- Services
-    app.policy = NS.AvailabilityPolicy.New(app.settings)
+    app.policy = NS.AvailabilityPolicy.New(app.settings, app.catalog)
     app.scanner = NS.ProfileScanner.New(app.bus, app.characters, NS.ProfessionReader.New(app.catalog),
         { NS.ModernRecipeReader.New(app.catalog), NS.ClassicRecipeReader.New(app.catalog) })
     app.announcer = NS.AnnouncerService.New({ bus = app.bus, settings = app.settings, policy = app.policy,
@@ -210,6 +210,9 @@ function NS.Bootstrap()
     app.watch = NS.WatchService.New({ bus = app.bus, settings = app.settings, watchList = app.watchList,
         directory = app.directory, identity = app.identity, contacts = app.contacts, reports = app.reports,
         toast = app.toast })
+    app.tradeRelay = NS.TradeRelayService.New({ bus = app.bus, settings = app.settings, identity = app.identity,
+        codec = app.codec, broadcaster = app.broadcaster, catalog = app.catalog, contacts = app.contacts,
+        reports = app.reports })
     app.demo = NS.DemoService.New(app.bus, app.directory)
     app.autocomplete = NS.AutocompleteIndex.New({ bus = app.bus, characters = app.characters,
         directory = app.directory, watchList = app.watchList })
@@ -221,6 +224,7 @@ function NS.Bootstrap()
     app.dispatcher:Register("B", NS.ByeHandler.New(app.bus))
     app.dispatcher:Register("G", NS.ReagentsHandler.New(app.requester))
     app.dispatcher:Register("N", NS.PeersHandler.New(app.presence))
+    app.dispatcher:Register("T", app.tradeRelay)
     for _, kind in ipairs({ "S", "U", "D" }) do app.dispatcher:Register(kind, app.reports) end
     -- Blocked and blacklisted players are not heard, except a blacklisted player's answer
     -- to the reports about them.

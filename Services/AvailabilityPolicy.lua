@@ -13,8 +13,10 @@ local ADDON, NS = ...
 local AvailabilityPolicy = NS.Class()
 NS.AvailabilityPolicy = AvailabilityPolicy
 
-function AvailabilityPolicy:Init(settings)
+-- catalog: optional ProfessionCatalog; gathering professions are never shared.
+function AvailabilityPolicy:Init(settings, catalog)
     self.settings = settings
+    self.catalog = catalog
 end
 
 -- The switch, and the privacy setting ("nobody" hides us as well).
@@ -51,6 +53,7 @@ function AvailabilityPolicy:BroadcastScope()
 end
 
 function AvailabilityPolicy:IsShared(skillLineID)
+    if self.catalog and self.catalog:IsGathering(skillLineID) then return false end
     return self:IsAvailable() and not self.settings:IsProfessionHidden(skillLineID)
 end
 

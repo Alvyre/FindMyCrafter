@@ -22,11 +22,11 @@ function DirectoryView:Init(parent, presenter)
     self.parent = parent
     local width = parent:GetWidth()
 
-    local profession = Widgets.Cycler(parent, 150, presenter:ProfessionOptions(),
+    local profession = Widgets.Dropdown(parent, 170, presenter:ProfessionOptions(),
         function(value) presenter:SetFilter("skillLineID", value) end)
     profession:SetPoint("TOPLEFT", parent, "TOPLEFT", 4, 0)
 
-    local language = Widgets.Cycler(parent, 120, presenter:LanguageOptions(),
+    local language = Widgets.Dropdown(parent, 150, presenter:LanguageOptions(),
         function(value) presenter:SetFilter("language", value) end)
     language:SetPoint("LEFT", profession, "RIGHT", 6, 0)
 

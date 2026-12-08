@@ -46,14 +46,36 @@ function LinkParser:ItemIds(text)
     return ids
 end
 
--- Every profession link in a chat message: list of { guid, spellID, skillLineID }.
+-- Every profession link in a chat message: list of { guid, spellID, skillLineID, link }.
+-- link is the whole "|cffffd000|Htrade:...|h[Alchemy]|h|r", kept to open it again later.
 function LinkParser:TradeLinks(text)
     local links = {}
     if type(text) ~= "string" or NS.IsSecret(text) then return links end
-    for guid, spell, skill in text:gmatch("|Htrade:([^:|]+):(%d+):(%d+)") do
-        links[#links + 1] = { guid = guid, spellID = Number(spell), skillLineID = Number(skill) }
+    for data, label in text:gmatch("|H(trade:[^|]+)|h(%[[^|]-%])|h") do
+        local guid, spell, skill = data:match("^trade:([^:]+):(%d+):(%d+)")
+        if guid then
+            links[#links + 1] = { guid = guid, spellID = Number(spell), skillLineID = Number(skill),
+                link = LinkParser.TradeLink(data, label) }
+        end
     end
     return links
+end
+
+local MAX_LINK = 255
+
+-- Rebuilds a profession link from its data ("trade:...") and label ("[Alchemy]"), or nil
+-- when the parts don't look like one (the result is stored, then given to SetItemRef).
+function LinkParser.TradeLink(data, label)
+    if type(data) ~= "string" or type(label) ~= "string" then return nil end
+    if not data:match("^trade:[^|]+$") or not label:match("^%[[^|]+%]$") then return nil end
+    local link = string.format("|cffffd000|H%s|h%s|h|r", data, label)
+    if #link > MAX_LINK then return nil end
+    return link
+end
+
+-- The "trade:..." part of a stored profession link.
+function LinkParser.LinkData(link)
+    return type(link) == "string" and link:match("|H(trade:[^|]+)|h") or nil
 end
 
 -- Clickable link of an item, or its name, or "item:<id>" while the client loads it.

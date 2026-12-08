@@ -21,7 +21,9 @@ NS.ClientLanguage = ClientLanguage
 
 local DEFAULTS = {
     isAvailable = true,          -- "Available as a crafter": off hides every profession
-    hiddenProfessions = {},      -- [skillLineID] = true: kept even when isAvailable is off
+    -- [skillLineID] = true (hidden) or false (shown): kept even when isAvailable is off.
+    -- Fishing and First Aid start hidden; false is stored so a choice is never refilled.
+    hiddenProfessions = { [356] = true, [129] = true },
     languages = nil,             -- filled with the client language on first load
     announceIntervalSec = 600,
     cacheRetentionDays = 10,
@@ -31,6 +33,7 @@ local DEFAULTS = {
     collectGuild = true,         -- guild professions, if the client has the API
     collectUsedIn = true,        -- profiles shared by the UsedIn addon
     collectArtisanNet = true,    -- hello messages of the Artisan Network addon
+    tradeRelay = true,           -- pass Trade ads on to addon users far from a city, and read theirs
     minimap = { angle = 200, hide = false },
     shareWith = "everyone",      -- who sees us and gets answers: everyone | guild | nobody
     answerForAlts = false,       -- answer with the recipes of our other characters too
@@ -110,7 +113,7 @@ function Settings:IsProfessionHidden(id)
 end
 
 function Settings:SetProfessionHidden(id, hidden)
-    self.store.hiddenProfessions[id] = hidden and true or nil
+    self.store.hiddenProfessions[id] = hidden and true or false
     self.bus:Publish(NS.Events.SETTINGS_CHANGED, "hiddenProfessions", id)
 end
 

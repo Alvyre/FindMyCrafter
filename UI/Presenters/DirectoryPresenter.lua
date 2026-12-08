@@ -66,9 +66,11 @@ function DirectoryPresenter:Refresh()
     for _, row in ipairs(self.directory:Query(filter)) do
         local e = row.entry
         local favorite = self.contacts:IsFavorite(row.key)
-        if not self.contacts:IsBlocked(row.key) and (favorite or not self.filters.favoritesOnly) then
+        local professions = self.catalog:Listed(e.professions)
+        if next(professions) and not self.contacts:IsBlocked(row.key) and (favorite or not self.filters.favoritesOnly) then
             local c = { key = row.key, name = e.name, classFile = e.classFile, languages = e.languages,
-                source = e.source, lastSeen = e.lastSeen, professions = e.professions, note = e.note, demo = e.demo }
+                source = e.source, lastSeen = e.lastSeen, professions = professions, note = e.note, demo = e.demo,
+                tradeLinks = e.tradeLinks }
             if filter.skillLineID then
                 c.skillLineID = filter.skillLineID
                 c.level = e.professions[filter.skillLineID].level

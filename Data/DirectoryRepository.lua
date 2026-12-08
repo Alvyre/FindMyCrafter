@@ -11,6 +11,7 @@
 --     professions = { [skillLineID] = { level, maxLevel } },
 --     knownSpells = { [recipeID] = skillLineID },
 --     knownItems  = { [itemID] = skillLineID or 0 },
+--     tradeLinks  = { [skillLineID] = profession link pasted in chat },
 --     replaceProfessions = true when the list is complete (announces) }
 --
 -- Merge rules: a more trusted source is never overwritten by a less trusted one, and a
@@ -71,6 +72,20 @@ local function MergeKnown(into, from)
     end
 end
 
+-- Keeps the newest profession link of each profession (checked by LinkParser.TradeLink).
+local function MergeLinks(e, links)
+    if type(links) ~= "table" then return end
+    for id, link in pairs(links) do
+        local data = NS.LinkParser.LinkData(link)
+        local label = type(link) == "string" and link:match("|h(%[[^|]+%])|h")
+        local clean = data and NS.LinkParser.TradeLink(data, label)
+        if type(id) == "number" and clean then
+            e.tradeLinks = e.tradeLinks or {}
+            e.tradeLinks[id] = clean
+        end
+    end
+end
+
 local function CleanProfessions(list)
     local out = {}
     for id, p in pairs(list or {}) do
@@ -124,6 +139,7 @@ function DirectoryRepository:Observe(obs)
     if obs.faction and obs.faction ~= "N" then e.faction = obs.faction end
     MergeKnown(e.knownSpells, obs.knownSpells)
     MergeKnown(e.knownItems, obs.knownItems)
+    MergeLinks(e, obs.tradeLinks)
     if not outranked then
         e.source = obs.source
         e.optedOut = nil

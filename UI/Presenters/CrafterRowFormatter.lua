@@ -21,14 +21,41 @@ function CrafterRowFormatter:Init(catalog, contacts, reports, actions)
     self.actions = actions
 end
 
--- All professions of an entry, best level first: "Alchemy 245, Mining 120".
-function CrafterRowFormatter:ProfessionList(professions)
+local LINK_COLOR = "ffffd000"
+
+-- One profession, in link color when the crafter pasted its link.
+function CrafterRowFormatter:ProfessionText(id, level, tradeLinks)
+    local text = Widgets.Profession(self.catalog, id, level)
+    if tradeLinks and tradeLinks[id] then return string.format("|c%s%s|r", LINK_COLOR, text) end
+    return text
+end
+
+-- Professions of an entry, best level first: "Alchemy 245, Tailoring 120". Gathering
+-- professions are left out.
+function CrafterRowFormatter:ProfessionList(professions, tradeLinks)
+    professions = self.catalog:Listed(professions)
     local ids = {}
-    for id in pairs(professions or {}) do ids[#ids + 1] = id end
-    table.sort(ids, function(a, b) return (professions[a].level or 0) > (professions[b].level or 0) end)
+    for id in pairs(professions) do ids[#ids + 1] = id end
+    table.sort(ids, function(a, b)
+        if (professions[a].level or 0) ~= (professions[b].level or 0) then
+            return (professions[a].level or 0) > (professions[b].level or 0)
+        end
+        return a < b
+    end)
     local parts = {}
-    for _, id in ipairs(ids) do parts[#parts + 1] = Widgets.Profession(self.catalog, id, professions[id].level) end
-    return table.concat(parts, ", ")
+    for _, id in ipairs(ids) do parts[#parts + 1] = self:ProfessionText(id, professions[id].level, tradeLinks) end
+    return table.concat(parts, ", "), ids
+end
+
+-- Profession links the row can open: { { label, link } }, in the order shown.
+function CrafterRowFormatter:Links(ids, tradeLinks)
+    local links = {}
+    for _, id in ipairs(ids) do
+        if tradeLinks and tradeLinks[id] then
+            links[#links + 1] = { label = self.catalog:Name(id), link = tradeLinks[id] }
+        end
+    end
+    return links
 end
 
 -- "Name", with a star for a favorite, "(via Alt)" for an answer made for an alt, and a
@@ -49,14 +76,15 @@ local function CooldownText(minutes)
 end
 
 -- c: { key, name, classFile, languages, source, lastSeen, professions or skillLineID + level,
---      recipes = { { recipeID, itemID, cooldownMinutes } }, note, alt, reagents, demo }
+--      recipes = { { recipeID, itemID, cooldownMinutes } }, note, alt, reagents, demo,
+--      tradeLinks = { [skillLineID] = profession link } }
 -- whisperText: text typed in the whisper box when the row's button is pressed.
 function CrafterRowFormatter:Format(c, whisperText)
-    local profession
+    local profession, ids
     if c.skillLineID then
-        profession = Widgets.Profession(self.catalog, c.skillLineID, c.level)
+        profession, ids = self:ProfessionText(c.skillLineID, c.level, c.tradeLinks), { c.skillLineID }
     else
-        profession = self:ProfessionList(c.professions)
+        profession, ids = self:ProfessionList(c.professions, c.tradeLinks)
     end
     local catalog, reports = self.catalog, self.reports
     local whisperTo = c.key
@@ -69,13 +97,14 @@ function CrafterRowFormatter:Format(c, whisperText)
         seen = c.answered and L.ONLINE or Widgets.Ago(c.lastSeen),
         target = whisperTo,
         whisperText = whisperText,
+        links = self:Links(ids, c.tradeLinks),
         menu = not c.demo and function() return self.actions:Items(c.key) end or nil,
         tooltip = function(tooltip)
             tooltip:AddLine(Widgets.ClassColoredName(c.name, c.classFile))
             tooltip:AddLine(Widgets.SourceBadge(c.source))
             if c.note then tooltip:AddLine(string.format("\"%s\"", c.note), 1, 0.82, 0, true) end
             if c.professions then
-                for id, p in pairs(c.professions) do
+                for id, p in pairs(catalog:Listed(c.professions)) do
                     tooltip:AddLine(Widgets.Profession(catalog, id, p.level), 1, 1, 1)
                 end
             end

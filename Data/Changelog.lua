@@ -56,6 +56,23 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.2.1",
+        enUS = {
+            "Directory: drop-down lists for the profession and language filters. Herbalism, Mining and Skinning are gone from the lists.",
+            "Fishing and First Aid stay, but start unshared.",
+            "A crafter who pasted a profession link: click their profession in the list to open their recipes, as in the chat.",
+            "Options on two columns.",
+            "Trade relay (option): in a city, you pass the crafter ads seen in Trade on to other addon users far from a city. Relayed crafters stay unverified.",
+        },
+        frFR = {
+            "Annuaire : listes déroulantes pour les filtres de métier et de langue. Herboristerie, Minage et Dépeçage disparaissent des listes.",
+            "Pêche et Secourisme restent, mais ne sont pas partagés au départ.",
+            "Un artisan qui a collé un lien de métier : clique sur son métier dans la liste pour ouvrir ses recettes, comme dans le chat.",
+            "Options sur deux colonnes.",
+            "Relais Commerce (option) : en capitale, tu transmets les annonces d'artisans vues dans Commerce aux joueurs de l'addon loin d'une capitale. Les artisans relayés restent non vérifiés.",
+        },
+    },
+    {
         version = "0.2.0",
         enUS = {
             "Thief reports shared between players: only after a trade, weighted authors, configurable threshold, 30-day expiry, and an answer for the reported player.",
