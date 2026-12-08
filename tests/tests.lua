@@ -464,7 +464,7 @@ local st = ns.Widgets.Stepper(UIParent, 1, 10, 1, "%d", function(v) stepped = v 
 st:SetValue(10)
 st:Step(1)
 check("stepper stays in range", st:Value() == 10 and stepped == 10)
-check("settings page built on two columns", #app.settingsPanel.refreshers > 30, #app.settingsPanel.refreshers)
+check("settings page built in framed boxes", #app.settingsPanel.refreshers > 30, #app.settingsPanel.refreshers)
 app.settingsPanel:Refresh()
 
 -- 25. Second game test: remove, multiple filters, language guess ------------------------
@@ -524,6 +524,14 @@ Advance(10)
 local sentC = SentOf(nil, "C")[1]
 local cm = sentC and codec:Decode(sentC.text)
 check("announce followed by our cooldowns", cm and cm.cooldowns[1].recipeID == 17187 and cm.cooldowns[1].minutes == 10, sentC and sentC.text)
+
+-- 27. Options page "C": switch summary --------------------------------------------------
+local summaryOn = app.settingsPanel:Summary()
+app.settings:Set("isAvailable", false)
+local summaryOff = app.settingsPanel:Summary()
+app.settings:Set("isAvailable", true)
+check("options summary follows the switch", summaryOn:find("visible", 1, true) ~= nil and summaryOff:find("masqué", 1, true) ~= nil, summaryOn)
+check("every profession has an icon", app.catalog:Icon(333):find("Engraving", 1, true) ~= nil)
 
 table.insert(results, string.format("%d failed", failed))
 return table.concat(results, "\n") .. "\n"

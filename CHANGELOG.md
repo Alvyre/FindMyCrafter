@@ -1,3 +1,9 @@
+**v0.2.4** (draft)
+- Options page, layout "C": big availability switch with a live summary (SETTINGS_CHANGED), one framed box per category, Crafter/Professions/Languages greyed out while unavailable, 3-column grids with profession icons, Alerts and Display side by side.
+
+**FR**
+- Page d'options, disposition « C » : grand interrupteur de disponibilité avec un résumé à jour (SETTINGS_CHANGED), un cadre par catégorie, Artisan/Métiers/Langues grisés quand on n'est pas disponible, grilles de 3 colonnes avec icônes des métiers, Alertes et Affichage côte à côte.
+
 **v0.2.3** (draft)
 - Cooldowns: each announce is followed by a "C" message (recipe:item:minutes, 8 at most) for recipes with a cooldown in shared professions. The directory shows a CD badge (green = one ready, grey = soonest wait) and the tooltip lists each recipe. Unknown for crafters seen without the addon.
 

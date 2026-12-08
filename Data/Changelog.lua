@@ -56,6 +56,17 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.2.4",
+        enUS = {
+            "New options page: a big \"Available as a crafter\" switch at the top with a summary of what others see, then one framed box per category. Crafter, Professions and Languages grey out while the switch is off.",
+            "Professions and languages on three columns, with an icon per profession.",
+        },
+        frFR = {
+            "Nouvelle page d'options : un grand interrupteur « Disponible en tant qu'artisan » en haut, avec un résumé de ce que voient les autres, puis un cadre par catégorie. Artisan, Métiers et Langues sont grisés quand l'interrupteur est coupé.",
+            "Métiers et langues sur trois colonnes, avec une icône par métier.",
+        },
+    },
+    {
         version = "0.2.3",
         enUS = {
             "Directory: cooldowns of crafters who run the addon (transmutes, Mooncloth...). A green CD badge when one is ready, a grey one with the wait otherwise; the tooltip lists each recipe.",

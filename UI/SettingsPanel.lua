@@ -4,8 +4,8 @@
 -- of the License, or (at your option) any later version. It comes WITHOUT ANY WARRANTY.
 -- See the LICENSE file.
 
--- SettingsPanel: the addon's page in the game options, on two columns (a canvas page of
--- the Settings API). Without that API the same page opens as a window of its own.
+-- SettingsPanel: the addon's page in the game options (a canvas page of the Settings
+-- API): a big "available" switch with a summary, then one framed box per category. Without that API the same page opens as a window of its own.
 -- Every control reads and writes through Settings, so validation and the
 -- SETTINGS_CHANGED event stay in one place.
 
@@ -13,41 +13,53 @@ local ADDON, NS = ...
 local L = NS.L
 local Widgets = NS.Widgets
 
-local WIDTH = 640
-local COLUMN_WIDTH = 295
+local WIDTH = 640           -- the game's options canvas
+local BOX_WIDTH = 620
+local GAP = 10
 local ROW = 26
 
--- Column: lays controls out top to bottom (Builder pattern). Each control adds a refresh
--- function, run when the page shows, so the page always shows the stored values.
+-- Column: lays controls out top to bottom inside a parent frame (Builder pattern). Each
+-- control adds a refresh function, run when the page shows or a setting changes.
 local Column = NS.Class()
 
-function Column:Init(parent, x, refreshers)
+function Column:Init(parent, x, y, width, refreshers)
     self.parent = parent
     self.x = x
-    self.y = -8
+    self.y = y
+    self.width = width
     self.refreshers = refreshers
 end
 
-function Column:Place(region, height, dx)
-    region:SetPoint("TOPLEFT", self.parent, "TOPLEFT", self.x + (dx or 0), self.y)
-    self.y = self.y - height
-end
-
-function Column:Section(title)
-    self.y = self.y - 8
-    self:Place(Widgets.Label(self.parent, title, "GameFontNormal"), 16)
+function Column:Title(title)
+    local label = Widgets.Label(self.parent, title, "GameFontNormal")
+    label:SetPoint("TOPLEFT", self.parent, "TOPLEFT", self.x, self.y)
+    self.y = self.y - 16
     local line = self.parent:CreateTexture(nil, "ARTWORK")
     line:SetColorTexture(1, 1, 1, 0.15)
-    line:SetSize(COLUMN_WIDTH, 1)
-    self:Place(line, 6)
+    line:SetSize(self.width, 1)
+    line:SetPoint("TOPLEFT", self.parent, "TOPLEFT", self.x, self.y)
+    self.y = self.y - 5
 end
 
--- One check box. option: { label, tooltip, get, set }. width: room for the label.
-function Column:CheckBox(option, width)
+-- One check box. option: { label, tooltip, get, set, icon }. width: room for the label.
+function Column:CheckBox(option, width, dx)
     local cb = Widgets.CheckBox(self.parent, option.label, option.set)
+    cb:SetPoint("TOPLEFT", self.parent, "TOPLEFT", self.x + (dx or 0), self.y)
     local label = cb.Text or cb.text
+    local room = width - 28
+    if option.icon then
+        local icon = cb:CreateTexture(nil, "ARTWORK")
+        icon:SetTexture(option.icon)
+        icon:SetSize(16, 16)
+        icon:SetPoint("LEFT", cb, "RIGHT", 2, 0)
+        if label then
+            label:ClearAllPoints()
+            label:SetPoint("LEFT", icon, "RIGHT", 4, 0)
+        end
+        room = room - 20
+    end
     if label then
-        label:SetWidth(width - 28)
+        label:SetWidth(room)
         label:SetWordWrap(false)
     end
     Widgets.Tooltip(cb, option.label, option.tooltip)
@@ -56,30 +68,37 @@ function Column:CheckBox(option, width)
 end
 
 function Column:Check(option)
-    self:Place(self:CheckBox(option, COLUMN_WIDTH), ROW)
+    self:CheckBox(option, self.width)
+    self.y = self.y - ROW
 end
 
--- Short check boxes two per row (professions, languages).
-function Column:CheckPairs(options)
-    local half = COLUMN_WIDTH / 2
+-- Check boxes in a grid of `columns` columns (professions, languages, sources).
+function Column:Grid(options, columns)
+    local cell = self.width / columns
     for i, option in ipairs(options) do
-        local cb = self:CheckBox(option, half)
-        if i % 2 == 1 then
-            cb:SetPoint("TOPLEFT", self.parent, "TOPLEFT", self.x, self.y)
-        else
-            cb:SetPoint("TOPLEFT", self.parent, "TOPLEFT", self.x + half, self.y)
-        end
-        if i % 2 == 0 or i == #options then self.y = self.y - ROW end
+        local col = (i - 1) % columns
+        self:CheckBox(option, cell, col * cell)
+        if col == columns - 1 or i == #options then self.y = self.y - ROW end
     end
+end
+
+-- Two columns side by side; the taller one sets where the next control goes.
+function Column:Split(buildLeft, buildRight)
+    local half = (self.width - 24) / 2
+    local left = Column.New(self.parent, self.x, self.y, half, self.refreshers)
+    local right = Column.New(self.parent, self.x + half + 24, self.y, half, self.refreshers)
+    if buildLeft then buildLeft(left) end
+    if buildRight then buildRight(right) end
+    self.y = math.min(left.y, right.y)
 end
 
 -- Label on the left, control on the right of the column.
 function Column:Labeled(text, tooltip, control, width)
     local label = Widgets.Label(self.parent, text, "GameFontHighlightSmall")
-    label:SetWidth(COLUMN_WIDTH - width - 12)
+    label:SetWidth(self.width - width - 8)
     label:SetWordWrap(false)
     label:SetPoint("TOPLEFT", self.parent, "TOPLEFT", self.x + 4, self.y - 6)
-    control:SetPoint("TOPLEFT", self.parent, "TOPLEFT", self.x + COLUMN_WIDTH - width, self.y)
+    control:SetPoint("TOPLEFT", self.parent, "TOPLEFT", self.x + self.width - width, self.y)
     Widgets.Tooltip(control, text, tooltip)
     self.y = self.y - ROW
 end
@@ -103,15 +122,34 @@ end
 function Column:Text(text, tooltip, maxLetters, get, set)
     local box = Widgets.EditBox(self.parent, 140)
     box:SetMaxLetters(maxLetters)
-    local function save(self)
+    box:SetScript("OnEnterPressed", function(self)
         set(self:GetText())
         self:SetText(get())
         self:ClearFocus()
-    end
-    box:SetScript("OnEnterPressed", save)
+    end)
     box:SetScript("OnEditFocusLost", function(self) self:SetText(get()) end)
     self:Labeled(text, tooltip, box, 140)
     table.insert(self.refreshers, function() box:SetText(get()) end)
+end
+
+-- A framed category ("box"): a title and a column inside a bordered frame.
+local function Box(parent, x, y, width, title, build, refreshers)
+    local frame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    frame:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    frame:SetWidth(width)
+    if frame.SetBackdrop then
+        frame:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14,
+            insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+        frame:SetBackdropColor(0.04, 0.05, 0.08, 0.9)
+        frame:SetBackdropBorderColor(0.45, 0.45, 0.45, 1)
+    end
+    local column = Column.New(frame, 12, -8, width - 24, refreshers)
+    column:Title(title)
+    build(column)
+    local height = -column.y + 8
+    frame:SetHeight(height)
+    return frame, height
 end
 
 -- The page ----------------------------------------------------------------------------
@@ -142,70 +180,121 @@ function SettingsPanel:Flag(key, label, tooltip)
         set = function(v) s:Set(key, v) end }
 end
 
-function SettingsPanel:BuildLeft(column)
+-- "You are visible: 7 professions, 2 languages, everyone", or why nobody sees you.
+function SettingsPanel:Summary()
     local s = self.settings
-    column:Section(L.OPT_SECTION_CRAFTER)
-    column:Check(self:Flag("isAvailable", L.OPT_AVAILABLE, L.OPT_AVAILABLE_DESC))
-    column:Dropdown(L.OPT_SHARE_WITH, L.OPT_SHARE_WITH_DESC, {
-        { value = "everyone", label = L.SHARE_everyone },
-        { value = "guild", label = L.SHARE_guild },
-        { value = "nobody", label = L.SHARE_nobody },
-    }, function() return s:Get("shareWith") end, function(v) s:Set("shareWith", v) end)
-    column:Check(self:Flag("autoBusy", L.OPT_AUTO_BUSY, L.OPT_AUTO_BUSY_DESC))
-    column:Check(self:Flag("answerForAlts", L.OPT_ALTS, L.OPT_ALTS_DESC))
-    column:Check(self:Flag("shareZone", L.OPT_SHARE_ZONE, L.OPT_SHARE_ZONE_DESC))
-    column:Stepper(L.OPT_ANNOUNCE, L.OPT_ANNOUNCE_DESC, 5, 30, 1, L.OPT_STEP_MINUTES,
-        function() return math.floor(s:Get("announceIntervalSec") / 60) end,
-        function(v) s:Set("announceIntervalSec", v * 60) end)
-    column:Text(L.OPT_NOTE, L.OPT_NOTE_DESC, 40,
-        function() return s:Get("crafterNote") or "" end,
-        function(v) s:Set("crafterNote", v) end)
-
-    column:Section(L.OPT_SECTION_PROFESSIONS)
-    local professions = {}
+    if s:Get("isAvailable") ~= true or s:Get("shareWith") == "nobody" then
+        return string.format("|cffff6060%s|r", L.OPT_HERO_OFF)
+    end
+    local professions = 0
     for _, id in ipairs(self.catalog:Ids()) do
-        professions[#professions + 1] = { label = self.catalog:Name(id), tooltip = L.OPT_PROFESSION_DESC,
+        if not s:IsProfessionHidden(id) then professions = professions + 1 end
+    end
+    return string.format("|cff9ad09a%s|r", string.format(L.OPT_HERO_ON, professions, #s:Get("languages"),
+        (L[string.format("SHARE_%s", s:Get("shareWith"))] or ""):lower()))
+end
+
+-- Big "Available as a crafter" switch at the top, with the summary line.
+function SettingsPanel:BuildHero(parent, y)
+    local s = self.settings
+    local hero = CreateFrame("Frame", nil, parent, "BackdropTemplate")
+    hero:SetPoint("TOPLEFT", parent, "TOPLEFT", GAP, y)
+    hero:SetSize(BOX_WIDTH, 48)
+    if hero.SetBackdrop then
+        hero:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+            edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14,
+            insets = { left = 3, right = 3, top = 3, bottom = 3 } })
+    end
+    local switch = CreateFrame("CheckButton", nil, hero, "UICheckButtonTemplate")
+    switch:SetSize(32, 32)
+    switch:SetPoint("LEFT", hero, "LEFT", 10, 0)
+    switch:SetScript("OnClick", function(b) s:Set("isAvailable", b:GetChecked() == true) end)
+    Widgets.Tooltip(switch, L.OPT_AVAILABLE, L.OPT_AVAILABLE_DESC)
+    local title = Widgets.Label(hero, L.OPT_AVAILABLE, "GameFontHighlightLarge")
+    title:SetPoint("TOPLEFT", hero, "TOPLEFT", 50, -8)
+    local summary = Widgets.Label(hero, "", "GameFontHighlightSmall")
+    summary:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -3)
+    table.insert(self.refreshers, function()
+        local on = s:Get("isAvailable") == true
+        switch:SetChecked(on)
+        summary:SetText(self:Summary())
+        if hero.SetBackdropColor then
+            if on then hero:SetBackdropColor(0.07, 0.19, 0.1, 0.95) else hero:SetBackdropColor(0.19, 0.07, 0.07, 0.95) end
+            if on then hero:SetBackdropBorderColor(0.25, 0.48, 0.25, 1) else hero:SetBackdropBorderColor(0.5, 0.2, 0.2, 1) end
+        end
+    end)
+    return 48
+end
+
+function SettingsPanel:BuildCrafter(column)
+    local s = self.settings
+    column:Split(function(left)
+        left:Check(self:Flag("autoBusy", L.OPT_AUTO_BUSY, L.OPT_AUTO_BUSY_DESC))
+        left:Check(self:Flag("answerForAlts", L.OPT_ALTS, L.OPT_ALTS_DESC))
+        left:Check(self:Flag("shareZone", L.OPT_SHARE_ZONE, L.OPT_SHARE_ZONE_DESC))
+    end, function(right)
+        right:Dropdown(L.OPT_SHARE_WITH, L.OPT_SHARE_WITH_DESC, {
+            { value = "everyone", label = L.SHARE_everyone },
+            { value = "guild", label = L.SHARE_guild },
+            { value = "nobody", label = L.SHARE_nobody },
+        }, function() return s:Get("shareWith") end, function(v) s:Set("shareWith", v) end)
+        right:Stepper(L.OPT_ANNOUNCE, L.OPT_ANNOUNCE_DESC, 5, 30, 1, L.OPT_STEP_MINUTES,
+            function() return math.floor(s:Get("announceIntervalSec") / 60) end,
+            function(v) s:Set("announceIntervalSec", v * 60) end)
+        right:Text(L.OPT_NOTE, L.OPT_NOTE_DESC, 40,
+            function() return s:Get("crafterNote") or "" end,
+            function(v) s:Set("crafterNote", v) end)
+    end)
+end
+
+function SettingsPanel:BuildProfessions(column)
+    local s, catalog = self.settings, self.catalog
+    local options = {}
+    for _, id in ipairs(catalog:Ids()) do
+        options[#options + 1] = { label = catalog:Name(id), tooltip = L.OPT_PROFESSION_DESC, icon = catalog:Icon(id),
             get = function() return not s:IsProfessionHidden(id) end,
             set = function(v) s:SetProfessionHidden(id, not v) end }
     end
-    column:CheckPairs(professions)
+    column:Grid(options, 3)
+end
 
-    column:Section(L.OPT_SECTION_LANGUAGES)
-    local languages = {}
+function SettingsPanel:BuildLanguages(column)
+    local s = self.settings
+    local options = {}
     for _, code in ipairs(NS.LANGUAGES) do
-        languages[#languages + 1] = { label = L[string.format("LANG_%s", code)] or code, tooltip = L.OPT_LANGUAGE_DESC,
+        options[#options + 1] = { label = L[string.format("LANG_%s", code)] or code, tooltip = L.OPT_LANGUAGE_DESC,
             get = function() return s:SpeaksLanguage(code) end,
             set = function(v)
                 if not s:SetLanguage(code, v) then self:Refresh() end
             end }
     end
-    column:CheckPairs(languages)
+    column:Grid(options, 3)
 end
 
-function SettingsPanel:BuildRight(column)
+function SettingsPanel:BuildSources(column)
     local s = self.settings
-    column:Section(L.OPT_SECTION_SOURCES)
+    local options = {}
     for _, c in ipairs(self.registry:All()) do
         local desc = L[string.format("OPT_SOURCE_%s_DESC", c.key)]
         if not c:IsAvailable() then desc = string.format("%s %s", desc, L.OPT_SOURCE_UNAVAILABLE) end
-        column:Check(self:Flag(c.settingKey, L[string.format("OPT_SOURCE_%s", c.key)], desc))
+        options[#options + 1] = self:Flag(c.settingKey, L[string.format("OPT_SOURCE_%s", c.key)], desc)
     end
-    column:Check(self:Flag("tradeRelay", L.OPT_TRADE_RELAY, L.OPT_TRADE_RELAY_DESC))
-    column:Stepper(L.OPT_RETENTION, L.OPT_RETENTION_DESC, 1, 60, 1, L.OPT_STEP_DAYS,
-        function() return s:Get("cacheRetentionDays") end,
-        function(v) s:Set("cacheRetentionDays", v) end)
+    options[#options + 1] = self:Flag("tradeRelay", L.OPT_TRADE_RELAY, L.OPT_TRADE_RELAY_DESC)
+    column:Grid(options, 2)
+    column:Split(nil, function(right)
+        right:Stepper(L.OPT_RETENTION, L.OPT_RETENTION_DESC, 1, 60, 1, L.OPT_STEP_DAYS,
+            function() return s:Get("cacheRetentionDays") end,
+            function(v) s:Set("cacheRetentionDays", v) end)
+    end)
+end
 
-    column:Section(L.OPT_SECTION_ALERTS)
+function SettingsPanel:BuildAlerts(column)
     column:Check(self:Flag("tradeAlert", L.OPT_TRADE_ALERT, L.OPT_TRADE_ALERT_DESC))
     column:Check(self:Flag("watchAlert", L.OPT_WATCH_ALERT, L.OPT_WATCH_ALERT_DESC))
+end
 
-    column:Section(L.OPT_SECTION_REPORTS)
-    column:Check(self:Flag("reportsEnabled", L.OPT_REPORTS, L.OPT_REPORTS_DESC))
-    column:Stepper(L.OPT_REPORT_THRESHOLD, L.OPT_REPORT_THRESHOLD_DESC, 1, 10, 1, L.OPT_STEP_COUNT,
-        function() return s:Get("reportThreshold") end,
-        function(v) s:Set("reportThreshold", v) end)
-
-    column:Section(L.OPT_SECTION_DISPLAY)
+function SettingsPanel:BuildDisplay(column)
+    local s = self.settings
     column:Check(self:Flag("showTooltip", L.OPT_TOOLTIP, L.OPT_TOOLTIP_DESC))
     column:Check({ label = L.OPT_MINIMAP,
         get = function() return not s:Get("minimap").hide end,
@@ -215,7 +304,18 @@ function SettingsPanel:BuildRight(column)
         end })
 end
 
--- The page itself: a scroll frame holding both columns.
+function SettingsPanel:BuildReports(column)
+    local s = self.settings
+    column:Split(function(left)
+        left:Check(self:Flag("reportsEnabled", L.OPT_REPORTS, L.OPT_REPORTS_DESC))
+    end, function(right)
+        right:Stepper(L.OPT_REPORT_THRESHOLD_SHORT, L.OPT_REPORT_THRESHOLD_DESC, 1, 10, 1, L.OPT_STEP_COUNT,
+            function() return s:Get("reportThreshold") end,
+            function(v) s:Set("reportThreshold", v) end)
+    end)
+end
+
+-- The page: the switch, then one framed box per category (layout "C" chosen by Romain).
 function SettingsPanel:CreatePage(frame)
     local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
     scroll:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -8)
@@ -224,12 +324,39 @@ function SettingsPanel:CreatePage(frame)
     content:SetSize(WIDTH, 100)
     scroll:SetScrollChild(content)
 
-    local left = Column.New(content, 8, self.refreshers)
-    local right = Column.New(content, 8 + COLUMN_WIDTH + 30, self.refreshers)
-    self:BuildLeft(left)
-    self:BuildRight(right)
-    content:SetHeight(math.max(-left.y, -right.y) + 16)
+    local refreshers = self.refreshers
+    local y = -4
+    y = y - self:BuildHero(content, y) - GAP
+    local function full(title, build)
+        local box, height = Box(content, GAP, y, BOX_WIDTH, title, function(c) build(self, c) end, refreshers)
+        y = y - height - GAP
+        return box
+    end
+    local dimmed = {
+        full(L.OPT_SECTION_CRAFTER, SettingsPanel.BuildCrafter),
+        full(L.OPT_SECTION_PROFESSIONS, SettingsPanel.BuildProfessions),
+        full(L.OPT_SECTION_LANGUAGES, SettingsPanel.BuildLanguages),
+    }
+    full(L.OPT_SECTION_SOURCES, SettingsPanel.BuildSources)
+    local half = (BOX_WIDTH - GAP) / 2
+    local _, h1 = Box(content, GAP, y, half, L.OPT_SECTION_ALERTS, function(c) self:BuildAlerts(c) end, refreshers)
+    local _, h2 = Box(content, GAP + half + GAP, y, half, L.OPT_SECTION_DISPLAY, function(c) self:BuildDisplay(c) end, refreshers)
+    y = y - math.max(h1, h2) - GAP
+    full(L.OPT_SECTION_REPORTS, SettingsPanel.BuildReports)
+    content:SetHeight(-y + 8)
+
+    -- Crafter settings are greyed out while the switch is off (kept, not lost).
+    table.insert(refreshers, function()
+        local alpha = self.settings:Get("isAvailable") == true and 1 or 0.4
+        for _, box in ipairs(dimmed) do box:SetAlpha(alpha) end
+    end)
     frame:SetScript("OnShow", function() self:Refresh() end)
+    self.page = frame
+    if self.settings.bus then
+        self.settings.bus:Subscribe(NS.Events.SETTINGS_CHANGED, function()
+            if frame:IsVisible() then self:Refresh() end
+        end)
+    end
 end
 
 -- A window of its own, for clients without the Settings API.

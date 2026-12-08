@@ -10,6 +10,19 @@
 local ADDON, NS = ...
 
 local ProfessionCatalog = NS.Class()
+
+-- Icons shown next to the profession names in the options.
+local ICONS = {
+    [171] = "Interface\\Icons\\Trade_Alchemy",
+    [164] = "Interface\\Icons\\Trade_BlackSmithing",
+    [333] = "Interface\\Icons\\Trade_Engraving",
+    [202] = "Interface\\Icons\\Trade_Engineering",
+    [165] = "Interface\\Icons\\Trade_LeatherWorking",
+    [197] = "Interface\\Icons\\Trade_Tailoring",
+    [185] = "Interface\\Icons\\INV_Misc_Food_15",
+    [129] = "Interface\\Icons\\Spell_Holy_SealOfSacrifice",
+    [356] = "Interface\\Icons\\Trade_Fishing",
+}
 NS.ProfessionCatalog = ProfessionCatalog
 
 -- crafts = true: the profession makes items or enchants, so it can answer requests.
@@ -48,6 +61,10 @@ end
 function ProfessionCatalog:Crafts(id)
     local p = self.professions[id]
     return p ~= nil and p.crafts
+end
+
+function ProfessionCatalog:Icon(id)
+    return ICONS[id] or "Interface\\Icons\\INV_Misc_QuestionMark"
 end
 
 function ProfessionCatalog:IsGathering(id)
