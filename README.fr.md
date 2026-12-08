@@ -6,8 +6,6 @@
 
 Addon pour **World of Warcraft: Forever**, inspiré du livre des artisans de Dofus. Chaque joueur qui l'installe rejoint un annuaire commun : ses métiers, ses niveaux et ses recettes deviennent visibles pour tous les autres, guilde ou pas.
 
-> **Version draft (0.2.0).** Le code passe les tests hors jeu mais n'a pas encore tourné en jeu. Voir [À vérifier en jeu](#à-vérifier-en-jeu).
-
 ## Fonctions
 
 - **Rechercher un artisan** : `/fmc` ouvre la fenêtre. Dans l'onglet « Rechercher », faites Maj+clic sur un objet ou une recette, ou tapez une partie de son nom : des suggestions apparaissent pendant la frappe. Les artisans disponibles qui connaissent la recette répondent en quelques secondes. Chaque ligne montre leur nom, leurs langues, leur métier, le temps de recharge de la recette et un bouton « Chuchoter » qui prépare le message avec le lien, sans l'envoyer. L'infobulle d'une ligne liste les composants, avec ce que vous avez en sacs et en banque. « Recette rare » signale un objet que seuls un ou deux artisans savent faire.
@@ -72,12 +70,11 @@ Depuis novembre 2026, Forever accepte les messages d'addon envoyés sur un canal
 
 Les réponses arrivent toujours en chuchotement. Rien ne part en instance ni pendant le verrouillage de la messagerie (boss, JcJ). Les messages de l'autre faction sont ignorés. Toutes les 10 minutes, chaque artisan disponible renvoie ses métiers. L'annuaire garde un artisan 10 jours après sa dernière annonce (réglable de 1 à 60).
 
-## À vérifier en jeu
+## Limites connues
 
-- `/fmc probe` puis `/fmc echo` : mode d'envoi et nombre de joueurs sur le canal.
-- Un chiffre dans le nom du canal est-il accepté ?
-- Les messages d'addon arrivent-ils en GUILD et en WHISPER ?
-- Le format des liens de métier (`|Htrade:`) et `GetGuildTradeSkillInfo` sur Forever.
+- `/fmc probe` puis `/fmc echo` affichent le mode d'envoi et le nombre de joueurs sur le canal caché.
+- Les métiers de la guilde dépendent de `GetGuildTradeSkillInfo`, non confirmé sur Forever.
+- Les profils UsedIn ne contiennent pas de lien de métier : ces artisans ne sont pas cliquables.
 
 ## Développement
 

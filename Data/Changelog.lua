@@ -56,100 +56,26 @@ local WELCOME = {
 
 local CHANGES = {
     {
-        version = "0.2.9",
-        enUS = { "Demo mode (/fmc test): a search by item or recipe gets answers from 7 demo crafters, with levels, reagents, cooldowns and the Whisper button." },
-        frFR = { "Mode démo (/fmc test) : une recherche d'objet ou de recette reçoit les réponses de 7 artisans de démo, avec niveaux, composants, temps de recharge et bouton Chuchoter." },
-    },
-    {
-        version = "0.2.8",
+        version = "0.3.0",
         enUS = {
-            "Crafters who run the addon: their profession is clickable in the lists and opens their recipes. Each player's link is read when they open their profession window, then sent with their announces.",
+            "Crafter tab in the main window: a big Available switch with a summary of what others see, your crafter settings, the professions you share (only the ones you learned) and your languages. An Options button opens the other settings.",
+            "Options page in framed boxes, with a new choice of professions listed in the directory (Fishing and First Aid off by default).",
+            "Click a crafter's profession to open their recipes, as in the chat: for pasted profession links and for every FindMyCrafter user.",
+            "Recipe cooldowns of FindMyCrafter users in the directory: green CD badge when one is ready.",
+            "Trade relay (option): in a city, you pass the crafter ads seen in Trade on to addon users far from a city.",
+            "Language guessed for crafters seen without the addon. Right-click: Remove from the list.",
+            "Multiple choice filters for professions and languages. Gathering professions are gone from the lists.",
+            "Demo mode (/fmc test): demo crafters answer your searches.",
         },
         frFR = {
-            "Artisans qui ont l'addon : leur métier est cliquable dans les listes et ouvre leurs recettes. Le lien de chacun est lu quand il ouvre sa fenêtre de métier, puis envoyé avec ses annonces.",
-        },
-    },
-    {
-        version = "0.2.7",
-        enUS = {
-            "New Crafter tab in the main window: the availability switch, crafter settings, shared professions and spoken languages moved there from the options.",
-            "Options button at the top right of the main window.",
-        },
-        frFR = {
-            "Nouvel onglet Artisan dans la fenêtre principale : l'interrupteur de disponibilité, les réglages d'artisan, les métiers partagés et les langues parlées quittent les options pour cet onglet.",
-            "Bouton Options en haut à droite de la fenêtre principale.",
-        },
-    },
-    {
-        version = "0.2.6",
-        enUS = {
-            "\"Professions I share\" lists only the professions this character has learned, all shared by default (Fishing and First Aid included).",
-            "New box \"Professions listed in the directory\": the window's filter, apart from sharing. Fishing and First Aid start left out.",
-            "Announces every 10 minutes, no longer a setting. Check box labels aligned left.",
-        },
-        frFR = {
-            "« Métiers que je partage » ne liste que les métiers appris par ce personnage, tous partagés par défaut (Pêche et Secourisme compris).",
-            "Nouveau cadre « Métiers affichés dans l'annuaire » : le filtre de la fenêtre, indépendant du partage. Pêche et Secourisme n'y sont pas au départ.",
-            "Annonce toutes les 10 minutes, ce n'est plus un réglage. Libellés des cases alignés à gauche.",
-        },
-    },
-    {
-        version = "0.2.5",
-        enUS = { "Options summary: names the professions this character has learned and shares, instead of counting checked boxes." },
-        frFR = { "Résumé des options : nomme les métiers que ce personnage a appris et partage, au lieu de compter les cases cochées." },
-    },
-    {
-        version = "0.2.4",
-        enUS = {
-            "New options page: a big \"Available as a crafter\" switch at the top with a summary of what others see, then one framed box per category. Crafter, Professions and Languages grey out while the switch is off.",
-            "Professions and languages on three columns, with an icon per profession.",
-        },
-        frFR = {
-            "Nouvelle page d'options : un grand interrupteur « Disponible en tant qu'artisan » en haut, avec un résumé de ce que voient les autres, puis un cadre par catégorie. Artisan, Métiers et Langues sont grisés quand l'interrupteur est coupé.",
-            "Métiers et langues sur trois colonnes, avec une icône par métier.",
-        },
-    },
-    {
-        version = "0.2.3",
-        enUS = {
-            "Directory: cooldowns of crafters who run the addon (transmutes, Mooncloth...). A green CD badge when one is ready, a grey one with the wait otherwise; the tooltip lists each recipe.",
-            "Crafters seen without the addon: cooldowns unknown.",
-        },
-        frFR = {
-            "Annuaire : temps de recharge des artisans qui ont l'addon (transmutations, étoffe lunaire...). Badge CD vert quand une recette est prête, gris avec l'attente sinon ; l'infobulle détaille chaque recette.",
-            "Artisans repérés sans l'addon : temps de recharge inconnus.",
-        },
-    },
-    {
-        version = "0.2.2",
-        enUS = {
-            "Directory: tick several professions and several languages in the filters.",
-            "Right-click a crafter seen through a link or an ad: Remove from the list. They come back if they post again.",
-            "Crafters seen without the addon get a language, guessed from their profession link or the words of their message.",
-            "What's new: the Welcome button no longer overflows.",
-        },
-        frFR = {
-            "Annuaire : coche plusieurs métiers et plusieurs langues dans les filtres.",
-            "Clic droit sur un artisan repéré par un lien ou une annonce : Retirer de la liste. Il revient s'il reposte.",
-            "Les artisans repérés sans l'addon reçoivent une langue, devinée d'après leur lien de métier ou les mots de leur message.",
-            "Quoi de neuf : le bouton Bienvenue ne déborde plus.",
-        },
-    },
-    {
-        version = "0.2.1",
-        enUS = {
-            "Directory: drop-down lists for the profession and language filters. Herbalism, Mining and Skinning are gone from the lists.",
-            "Fishing and First Aid stay, but start unshared.",
-            "A crafter who pasted a profession link: click their profession in the list to open their recipes, as in the chat.",
-            "Options on two columns.",
-            "Trade relay (option): in a city, you pass the crafter ads seen in Trade on to other addon users far from a city. Relayed crafters stay unverified.",
-        },
-        frFR = {
-            "Annuaire : listes déroulantes pour les filtres de métier et de langue. Herboristerie, Minage et Dépeçage disparaissent des listes.",
-            "Pêche et Secourisme restent, mais ne sont pas partagés au départ.",
-            "Un artisan qui a collé un lien de métier : clique sur son métier dans la liste pour ouvrir ses recettes, comme dans le chat.",
-            "Options sur deux colonnes.",
-            "Relais Commerce (option) : en capitale, tu transmets les annonces d'artisans vues dans Commerce aux joueurs de l'addon loin d'une capitale. Les artisans relayés restent non vérifiés.",
+            "Onglet Artisan dans la fenêtre principale : un grand interrupteur Disponible avec un résumé de ce que voient les autres, tes réglages d'artisan, les métiers que tu partages (seulement ceux appris) et tes langues. Un bouton Options ouvre les autres réglages.",
+            "Page d'options en cadres, avec un nouveau choix des métiers affichés dans l'annuaire (Pêche et Secourisme désactivés par défaut).",
+            "Clic sur le métier d'un artisan pour ouvrir ses recettes, comme dans le chat : pour les liens de métier collés et pour tous les utilisateurs de FindMyCrafter.",
+            "Temps de recharge des recettes des utilisateurs de FindMyCrafter dans l'annuaire : badge CD vert quand une recette est prête.",
+            "Relais Commerce (option) : en capitale, tu transmets les annonces d'artisans vues dans Commerce aux joueurs de l'addon loin d'une capitale.",
+            "Langue devinée pour les artisans repérés sans l'addon. Clic droit : Retirer de la liste.",
+            "Filtres à choix multiple pour les métiers et les langues. Les métiers de récolte disparaissent des listes.",
+            "Mode démo (/fmc test) : les artisans de démo répondent à tes recherches.",
         },
     },
     {

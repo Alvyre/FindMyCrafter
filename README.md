@@ -6,8 +6,6 @@
 
 Addon for **World of Warcraft: Forever**, inspired by the crafter book of Dofus. Every player who installs it joins a shared directory: their professions, levels and recipes become visible to every other user, guild or not.
 
-> **Draft version (0.2.0).** The code passes the offline tests but has not run in game yet. See [To check in game](#to-check-in-game).
-
 ## Features
 
 - **Find a crafter**: `/fmc` opens the window. In the "Search" tab, shift-click an item or a recipe, or type part of its name: suggestions show while you type. Available crafters who know the recipe answer within a few seconds. Each row shows their name, languages, profession, the recipe cooldown and a "Whisper" button that prepares the message with the link, without sending it. A row's tooltip lists the reagents, with what you have in your bags and bank. "Rare recipe" flags an item only one or two crafters can make.
@@ -72,12 +70,11 @@ Since November 2026, Forever accepts addon messages sent to a custom channel but
 
 Replies always come by whisper. Nothing is sent inside an instance or during a messaging lockdown (boss, PvP). Messages from the other faction are ignored. Every 10 minutes, each available crafter sends their professions again. The directory keeps a crafter for 10 days after their last announce (1 to 60, configurable).
 
-## To check in game
+## Known limits
 
-- `/fmc probe` then `/fmc echo`: delivery mode and number of players on the channel.
-- Does the server accept a digit in the channel name?
-- Do addon messages arrive on GUILD and WHISPER?
-- Profession link format (`|Htrade:`) and `GetGuildTradeSkillInfo` on Forever.
+- `/fmc probe` then `/fmc echo` show the delivery mode and the number of players on the hidden channel.
+- Guild professions depend on `GetGuildTradeSkillInfo`, not confirmed on Forever.
+- UsedIn profiles carry no profession link: those crafters are not clickable.
 
 ## Development
 
