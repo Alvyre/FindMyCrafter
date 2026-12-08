@@ -22,7 +22,7 @@ function DirectoryView:Init(parent, presenter)
     self.parent = parent
     local width = parent:GetWidth()
 
-    local profession = Widgets.MultiDropdown(parent, 170, presenter:ProfessionOptions(),
+    local profession = Widgets.MultiDropdown(parent, 170, function() return presenter:ProfessionOptions() end,
         { all = L.FILTER_ALL_PROFESSIONS, many = L.FILTER_N_PROFESSIONS },
         function(set) presenter:SetFilter("skillLineIDs", set) end)
     profession:SetPoint("TOPLEFT", parent, "TOPLEFT", 4, 0)

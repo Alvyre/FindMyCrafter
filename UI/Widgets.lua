@@ -201,6 +201,7 @@ function Widgets.CheckBox(parent, text, onClick)
     if label then
         label:SetText(text)
         label:SetFontObject("GameFontHighlightSmall")
+        label:SetJustifyH("LEFT")
     end
     cb:SetScript("OnClick", function(self) onClick(self:GetChecked() == true) end)
     return cb
@@ -262,12 +263,15 @@ function Widgets.Dropdown(parent, width, options, onChange)
 end
 
 -- Multiple choice drop-down list: the list stays open while the player ticks options.
--- options: list of { value, label }; texts: { all = "All ...", many = "%d ..." }.
+-- options: list of { value, label }, or a function returning one (read at each opening);
+-- texts: { all = "All ...", many = "%d ..." }.
 -- onChange(selected) gets a set { [value] = true }, or nil when nothing is ticked (= all).
 function Widgets.MultiDropdown(parent, width, options, texts, onChange)
     local b = Widgets.Dropdown(parent, width, { { value = false, label = texts.all } }, function() end)
     b.selected = {}
-    b.choices = options
+    function b:Choices()
+        return type(options) == "function" and options() or options
+    end
 
     function b:Count()
         local n = 0
@@ -282,7 +286,7 @@ function Widgets.MultiDropdown(parent, width, options, texts, onChange)
         if n == 0 then
             self:SetText(texts.all)
         elseif n == 1 then
-            for _, o in ipairs(self.choices) do
+            for _, o in ipairs(self:Choices()) do
                 if self.selected[o.value] then self:SetText(o.label) end
             end
         else
@@ -306,7 +310,7 @@ function Widgets.MultiDropdown(parent, width, options, texts, onChange)
     end
     function b:OpenMenu()
         local items = { { label = texts.all, checked = self:Count() == 0, fn = function() self:Clear(); self:OpenMenu() end, keepOpen = true } }
-        for _, o in ipairs(self.choices) do
+        for _, o in ipairs(self:Choices()) do
             items[#items + 1] = { label = o.label, checked = self.selected[o.value] == true, keepOpen = true,
                 fn = function() self:Toggle(o.value); self:OpenMenu() end }
         end

@@ -21,11 +21,14 @@ NS.ClientLanguage = ClientLanguage
 
 local DEFAULTS = {
     isAvailable = true,          -- "Available as a crafter": off hides every profession
-    -- [skillLineID] = true (hidden) or false (shown): kept even when isAvailable is off.
-    -- Fishing and First Aid start hidden; false is stored so a choice is never refilled.
-    hiddenProfessions = { [356] = true, [129] = true },
+    -- Professions we share: [skillLineID] = true (hidden) or false (shared). Kept even
+    -- when isAvailable is off. Everything is shared by default.
+    hiddenProfessions = {},
+    -- Professions the directory window lists: [skillLineID] = true (left out) or false.
+    -- Fishing and First Aid start left out; false is stored so a choice is never refilled.
+    directoryHidden = { [356] = true, [129] = true },
+    settingsVersion = 0,         -- migrations of saved settings already applied
     languages = nil,             -- filled with the client language on first load
-    announceIntervalSec = 600,
     cacheRetentionDays = 10,
     shareZone = true,            -- zone sent with announces ("around me" filter)
     collectTradeLinks = true,    -- profession links pasted in chat
@@ -48,7 +51,6 @@ local DEFAULTS = {
 
 -- Allowed range for numbers, and allowed types for the rest.
 local RULES = {
-    announceIntervalSec = { min = 300, max = 1800 },
     cacheRetentionDays = { min = 1, max = 60 },
     reportThreshold = { min = 1, max = 10 },
 }
@@ -87,6 +89,21 @@ function Settings:Init(store, bus)
     for key, allowed in pairs(CHOICES) do
         if not allowed[store[key]] then store[key] = DEFAULTS[key] end
     end
+    self:Migrate()
+end
+
+-- 0.2.1 to 0.2.5 hid Fishing and First Aid from sharing by default; that default now
+-- belongs to the directory window, so sharing them comes back.
+function Settings:Migrate()
+    local store = self.store
+    if (store.settingsVersion or 0) < 1 then
+        for _, id in ipairs({ 356, 129 }) do
+            if store.hiddenProfessions[id] == true then store.hiddenProfessions[id] = nil end
+        end
+        store.settingsVersion = 1
+    end
+    -- 0.2.6: the announce interval is no longer a setting.
+    store.announceIntervalSec = nil
 end
 
 function Settings:Clamp(value, rule)
@@ -115,6 +132,16 @@ end
 function Settings:SetProfessionHidden(id, hidden)
     self.store.hiddenProfessions[id] = hidden and true or false
     self.bus:Publish(NS.Events.SETTINGS_CHANGED, "hiddenProfessions", id)
+end
+
+-- Professions listed in the directory window (independent of what we share).
+function Settings:IsListedInDirectory(id)
+    return self.store.directoryHidden[id] ~= true
+end
+
+function Settings:SetListedInDirectory(id, listed)
+    self.store.directoryHidden[id] = not listed
+    self.bus:Publish(NS.Events.SETTINGS_CHANGED, "directoryHidden", id)
 end
 
 function Settings:SpeaksLanguage(code)

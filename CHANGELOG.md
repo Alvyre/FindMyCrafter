@@ -1,3 +1,13 @@
+**v0.2.6** (draft)
+- Sharing and display split: "Professions I share" shows only learned professions, all shared by default (one-time migration clears the old Fishing/First Aid hiding); new setting "Professions listed in the directory" (directoryHidden) drives the window filter, Fishing and First Aid left out by default.
+- Announce interval is an internal constant (10 min); the setting is removed.
+- Options: check box labels left aligned; boxes follow each other so the shared professions box can grow.
+
+**FR**
+- Partage et affichage séparés : « Métiers que je partage » ne montre que les métiers appris, tous partagés par défaut (une migration unique annule l'ancien masquage de Pêche et Secourisme) ; nouveau réglage « Métiers affichés dans l'annuaire » (directoryHidden) pour le filtre de la fenêtre, Pêche et Secourisme exclus par défaut.
+- L'intervalle d'annonce devient une constante interne (10 min) ; le réglage disparaît.
+- Options : libellés des cases alignés à gauche ; les cadres se suivent, celui des métiers partagés peut grandir.
+
 **v0.2.5** (draft)
 - Options summary names the professions the current character has learned and shares (it counted checked boxes).
 

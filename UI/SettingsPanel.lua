@@ -82,6 +82,38 @@ function Column:Grid(options, columns)
     end
 end
 
+-- Like Grid, but only the options whose shown() is true take a place, laid out again at
+-- each refresh; the box grows or shrinks to fit (emptyText when none is shown).
+function Column:DynamicGrid(options, columns, emptyText)
+    local cell = self.width / columns
+    local top = self.y
+    local boxes = {}
+    for i, option in ipairs(options) do boxes[i] = self:CheckBox(option, cell) end
+    local empty = Widgets.Label(self.parent, emptyText, "GameFontDisableSmall")
+    empty:SetPoint("TOPLEFT", self.parent, "TOPLEFT", self.x + 4, top - 6)
+    empty:SetWidth(self.width - 8)
+    local column = self
+    table.insert(self.refreshers, function()
+        local n = 0
+        for i, option in ipairs(options) do
+            local cb = boxes[i]
+            if option.shown() then
+                local col, row = n % columns, math.floor(n / columns)
+                cb:ClearAllPoints()
+                cb:SetPoint("TOPLEFT", column.parent, "TOPLEFT", column.x + col * cell, top - row * ROW)
+                cb:Show()
+                n = n + 1
+            else
+                cb:Hide()
+            end
+        end
+        empty:SetShown(n == 0)
+        local rows = math.max(1, math.ceil(n / columns))
+        column.parent:SetHeight(-top + rows * ROW + 8)
+    end)
+    self.y = top - ROW
+end
+
 -- Two columns side by side; the taller one sets where the next control goes.
 function Column:Split(buildLeft, buildRight)
     local half = (self.width - 24) / 2
@@ -133,9 +165,9 @@ function Column:Text(text, tooltip, maxLetters, get, set)
 end
 
 -- A framed category ("box"): a title and a column inside a bordered frame.
-local function Box(parent, x, y, width, title, build, refreshers)
+-- The caller anchors the box; boxes follow each other, so one that grows pushes the rest.
+local function Box(parent, width, title, build, refreshers)
     local frame = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    frame:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
     frame:SetWidth(width)
     if frame.SetBackdrop then
         frame:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -201,10 +233,9 @@ function SettingsPanel:Summary()
 end
 
 -- Big "Available as a crafter" switch at the top, with the summary line.
-function SettingsPanel:BuildHero(parent, y)
+function SettingsPanel:BuildHero(parent)
     local s = self.settings
     local hero = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    hero:SetPoint("TOPLEFT", parent, "TOPLEFT", GAP, y)
     hero:SetSize(BOX_WIDTH, 48)
     if hero.SetBackdrop then
         hero:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
@@ -229,7 +260,7 @@ function SettingsPanel:BuildHero(parent, y)
             if on then hero:SetBackdropBorderColor(0.25, 0.48, 0.25, 1) else hero:SetBackdropBorderColor(0.5, 0.2, 0.2, 1) end
         end
     end)
-    return 48
+    return hero
 end
 
 function SettingsPanel:BuildCrafter(column)
@@ -244,22 +275,33 @@ function SettingsPanel:BuildCrafter(column)
             { value = "guild", label = L.SHARE_guild },
             { value = "nobody", label = L.SHARE_nobody },
         }, function() return s:Get("shareWith") end, function(v) s:Set("shareWith", v) end)
-        right:Stepper(L.OPT_ANNOUNCE, L.OPT_ANNOUNCE_DESC, 5, 30, 1, L.OPT_STEP_MINUTES,
-            function() return math.floor(s:Get("announceIntervalSec") / 60) end,
-            function(v) s:Set("announceIntervalSec", v * 60) end)
         right:Text(L.OPT_NOTE, L.OPT_NOTE_DESC, 40,
             function() return s:Get("crafterNote") or "" end,
             function(v) s:Set("crafterNote", v) end)
     end)
 end
 
+-- Professions we share: only the ones this character has learned.
 function SettingsPanel:BuildProfessions(column)
-    local s, catalog = self.settings, self.catalog
+    local s, catalog, characters = self.settings, self.catalog, self.characters
     local options = {}
     for _, id in ipairs(catalog:Ids()) do
         options[#options + 1] = { label = catalog:Name(id), tooltip = L.OPT_PROFESSION_DESC, icon = catalog:Icon(id),
+            shown = function() return characters ~= nil and characters:Professions()[id] ~= nil end,
             get = function() return not s:IsProfessionHidden(id) end,
             set = function(v) s:SetProfessionHidden(id, not v) end }
+    end
+    column:DynamicGrid(options, 3, L.OPT_NO_PROFESSION)
+end
+
+-- Professions the directory window lists (whatever we know ourselves).
+function SettingsPanel:BuildDirectory(column)
+    local s, catalog = self.settings, self.catalog
+    local options = {}
+    for _, id in ipairs(catalog:Ids()) do
+        options[#options + 1] = { label = catalog:Name(id), tooltip = L.OPT_DIRECTORY_DESC, icon = catalog:Icon(id),
+            get = function() return s:IsListedInDirectory(id) end,
+            set = function(v) s:SetListedInDirectory(id, v) end }
     end
     column:Grid(options, 3)
 end
@@ -331,11 +373,18 @@ function SettingsPanel:CreatePage(frame)
     scroll:SetScrollChild(content)
 
     local refreshers = self.refreshers
-    local y = -4
-    y = y - self:BuildHero(content, y) - GAP
+    local hero = self:BuildHero(content)
+    hero:SetPoint("TOPLEFT", content, "TOPLEFT", GAP, -4)
+    local rows = { { hero } }
+    local last = hero
+    local function below(frame)
+        frame:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -GAP)
+        last = frame
+    end
     local function full(title, build)
-        local box, height = Box(content, GAP, y, BOX_WIDTH, title, function(c) build(self, c) end, refreshers)
-        y = y - height - GAP
+        local box = Box(content, BOX_WIDTH, title, function(c) build(self, c) end, refreshers)
+        below(box)
+        rows[#rows + 1] = { box }
         return box
     end
     local dimmed = {
@@ -344,12 +393,25 @@ function SettingsPanel:CreatePage(frame)
         full(L.OPT_SECTION_LANGUAGES, SettingsPanel.BuildLanguages),
     }
     full(L.OPT_SECTION_SOURCES, SettingsPanel.BuildSources)
+    full(L.OPT_SECTION_DIRECTORY, SettingsPanel.BuildDirectory)
     local half = (BOX_WIDTH - GAP) / 2
-    local _, h1 = Box(content, GAP, y, half, L.OPT_SECTION_ALERTS, function(c) self:BuildAlerts(c) end, refreshers)
-    local _, h2 = Box(content, GAP + half + GAP, y, half, L.OPT_SECTION_DISPLAY, function(c) self:BuildDisplay(c) end, refreshers)
-    y = y - math.max(h1, h2) - GAP
+    local alerts = Box(content, half, L.OPT_SECTION_ALERTS, function(c) self:BuildAlerts(c) end, refreshers)
+    below(alerts)
+    local display = Box(content, half, L.OPT_SECTION_DISPLAY, function(c) self:BuildDisplay(c) end, refreshers)
+    display:SetPoint("TOPLEFT", alerts, "TOPRIGHT", GAP, 0)
+    rows[#rows + 1] = { alerts, display }
     full(L.OPT_SECTION_REPORTS, SettingsPanel.BuildReports)
-    content:SetHeight(-y + 8)
+
+    -- The scroll height follows the boxes (the shared professions box changes size).
+    table.insert(refreshers, function()
+        local height = 12
+        for _, row in ipairs(rows) do
+            local tallest = 0
+            for _, frame in ipairs(row) do tallest = math.max(tallest, frame:GetHeight() or 0) end
+            height = height + tallest + GAP
+        end
+        content:SetHeight(height)
+    end)
 
     -- Crafter settings are greyed out while the switch is off (kept, not lost).
     table.insert(refreshers, function()

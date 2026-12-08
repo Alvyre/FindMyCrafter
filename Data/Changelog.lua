@@ -56,6 +56,19 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.2.6",
+        enUS = {
+            "\"Professions I share\" lists only the professions this character has learned, all shared by default (Fishing and First Aid included).",
+            "New box \"Professions listed in the directory\": the window's filter, apart from sharing. Fishing and First Aid start left out.",
+            "Announces every 10 minutes, no longer a setting. Check box labels aligned left.",
+        },
+        frFR = {
+            "« Métiers que je partage » ne liste que les métiers appris par ce personnage, tous partagés par défaut (Pêche et Secourisme compris).",
+            "Nouveau cadre « Métiers affichés dans l'annuaire » : le filtre de la fenêtre, indépendant du partage. Pêche et Secourisme n'y sont pas au départ.",
+            "Annonce toutes les 10 minutes, ce n'est plus un réglage. Libellés des cases alignés à gauche.",
+        },
+    },
+    {
         version = "0.2.5",
         enUS = { "Options summary: names the professions this character has learned and shares, instead of counting checked boxes." },
         frFR = { "Résumé des options : nomme les métiers que ce personnage a appris et partage, au lieu de compter les cases cochées." },

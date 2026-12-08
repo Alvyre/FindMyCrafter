@@ -16,6 +16,7 @@ NS.AnnouncerService = AnnouncerService
 
 local FIRST_DELAY_MIN, FIRST_DELAY_MAX = 5, 30
 local CHANGE_DELAY = 30
+local ANNOUNCE_INTERVAL = 600   -- seconds between periodic announces (not a setting)
 local GOSSIP_NAMES = 15
 
 -- deps: { bus, settings, policy, characters, identity, codec, broadcaster, presence }
@@ -62,8 +63,7 @@ function AnnouncerService:Schedule(delay)
     C_Timer.After(delay, function()
         if mine ~= self.generation then return end
         self:Announce()
-        local interval = self.settings:Get("announceIntervalSec")
-        self:Schedule(interval * (0.9 + math.random() * 0.2))
+        self:Schedule(ANNOUNCE_INTERVAL * (0.9 + math.random() * 0.2))
     end)
 end
 

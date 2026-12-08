@@ -36,7 +36,8 @@ local function BuildUI(app)
         formatter = formatter, gateway = app.gateway, contacts = app.contacts, reports = app.reports,
         watchList = app.watchList, autocomplete = app.autocomplete })
     local directory = NS.DirectoryPresenter.New({ bus = app.bus, directory = app.directory, catalog = app.catalog,
-        identity = app.identity, formatter = formatter, contacts = app.contacts, reports = app.reports })
+        identity = app.identity, formatter = formatter, contacts = app.contacts, reports = app.reports,
+        settings = app.settings })
     app.actions, app.formatter, app.directoryPresenter = actions, formatter, directory
     app.mainWindow = NS.MainWindow.New(app.bus, app.gateway, app.directory, {
         { label = L.TAB_SEARCH, create = function(parent) return NS.SearchView.New(parent, search) end },

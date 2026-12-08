@@ -17,7 +17,7 @@ Addon for **World of Warcraft: Forever**, inspired by the crafter book of Dofus.
 - **Cooldowns**: crafters who run the addon share the state of their cooldown recipes (transmutes, Mooncloth...). A green "CD" badge in the directory means one is ready; the tooltip lists each recipe. Unknown for crafters seen without the addon.
 - **Language guess**: a crafter seen without the addon gets a language from their profession link text or the words of their message.
 - **Tooltips**: an item's tooltip tells which known crafters and which characters of your account can craft it.
-- **Availability**: one main switch and one box per profession (Fishing and First Aid start unchecked; gathering professions are never listed). "Share my professions with" picks everyone (default), your guild or nobody. Away, in combat or in an instance, the addon pauses announces and answers.
+- **Availability**: one main switch and one box per profession you have learned, all shared by default (gathering professions are never listed). A separate option picks the professions the directory window lists: Fishing and First Aid start left out. "Share my professions with" picks everyone (default), your guild or nobody. Away, in combat or in an instance, the addon pauses announces and answers.
 - **Other characters** (off by default): the addon also answers with the recipes of your other characters on the same realm and side, with their name.
 - **Crafter note**: `/fmc note your mats, tips welcome` adds 40 characters to your announces.
 - **Trade alert**: when someone on Trade or General asks for an item you can craft, a notice offers to whisper them.

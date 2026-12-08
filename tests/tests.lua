@@ -406,10 +406,14 @@ for _, o in ipairs(app.directoryPresenter:ProfessionOptions()) do profOptions[o.
 check("directory filter without gathering professions", profOptions[333] and not profOptions[182])
 local freshStore = {}
 local fresh = ns.Settings.New(freshStore, app.bus)
-check("fishing and first aid hidden by default", fresh:IsProfessionHidden(356) and fresh:IsProfessionHidden(129) and not fresh:IsProfessionHidden(197))
-fresh:SetProfessionHidden(356, false)
+check("every profession shared by default", not fresh:IsProfessionHidden(356) and not fresh:IsProfessionHidden(129) and not fresh:IsProfessionHidden(197))
+check("fishing and first aid left out of the directory by default", not fresh:IsListedInDirectory(356) and not fresh:IsListedInDirectory(129) and fresh:IsListedInDirectory(197))
+fresh:SetListedInDirectory(356, true)
 local reloaded = ns.Settings.New(freshStore, app.bus)
-check("a shown fishing stays shown after reload", reloaded:IsProfessionHidden(356) == false)
+check("a listed fishing stays listed after reload", reloaded:IsListedInDirectory(356))
+local oldStore = { hiddenProfessions = { [356] = true, [129] = true, [197] = true }, announceIntervalSec = 900 }
+local migrated = ns.Settings.New(oldStore, app.bus)
+check("0.2.1 sharing defaults migrated", not migrated:IsProfessionHidden(356) and migrated:IsProfessionHidden(197) and oldStore.announceIntervalSec == nil)
 
 local data = "trade:Player-1-00AB:7411:333"
 local tlinks = lp:TradeLinks(string.format("WTS enchants |cffffd000|H%s|h[Enchantement]|h|r tips", data))
@@ -536,6 +540,11 @@ local expect = {}
 for _, id in ipairs(app.catalog:Ids()) do
     if learned[id] and not app.settings:IsProfessionHidden(id) then expect[#expect + 1] = app.catalog:Name(id) end
 end
+app.settings:SetListedInDirectory(333, false)
+local listedNow = {}
+for _, o in ipairs(app.directoryPresenter:ProfessionOptions()) do listedNow[o.value] = true end
+check("directory filter follows the listed professions", not listedNow[333] and listedNow[197])
+app.settings:SetListedInDirectory(333, true)
 check("summary names learned professions only", summaryOn:find(expect[1], 1, true) ~= nil and summaryOn:find("Pêche", 1, true) == nil, summaryOn)
 check("every profession has an icon", app.catalog:Icon(333):find("Engraving", 1, true) ~= nil)
 
