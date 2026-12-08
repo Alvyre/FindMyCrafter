@@ -22,6 +22,7 @@ Addon for **World of Warcraft: Forever**, inspired by the crafter book of Dofus.
 - **Languages**: tick the languages you speak. Your client's language by default.
 - **Recipes**: open each profession window once so the addon can read your recipes, their reagents and cooldowns.
 - **Crafters without FindMyCrafter** (one option each): profession links pasted in chat, ads in Trade and General, guild professions, UsedIn profiles, Artisan Network users. The directory marks the first three sources "unverified" and never forwards these crafters.
+- **Welcome and What's new**: on first launch a page presents the addon; after an update, a window lists the changes.
 - **Minimap button**: left-click opens the window, right-click the settings. Titan Panel, ElvUI and other LibDataBroker bars show the same launcher when another addon loads LibDataBroker.
 
 ## Reporting a thief
@@ -34,6 +35,25 @@ After a trade that went wrong (reagents kept, item not delivered, not paid), rig
 - from 3 weighted reports (configurable), the player gets a red mark in the directory, leaves the search results and gets no answers; "Trust anyway" lifts this for you;
 - a report expires 30 days after the trade;
 - the reported player sees the count and the reasons, never the authors, and can answer with `/fmc dispute 1` (I contest) or `2` (settled).
+
+## Commands
+
+| Command | Effect |
+|---|---|
+| `/fmc` (or `/findmycrafter`, `/artisans`) | Opens or closes the window |
+| `/fmc options` | Settings |
+| `/fmc welcome`, `/fmc news` | Opens the Welcome page or What's new |
+| `/fmc test` | Adds or removes demo crafters |
+| `/fmc note text` | Crafter note sent with announces |
+| `/fmc watch [link]`, `/fmc unwatch [link]` | Watches an item; without a link, lists watched items |
+| `/fmc fav Name`, `/fmc block Name`, `/fmc trust Name` | Toggles a favorite, a block, a trust; without a name, lists them |
+| `/fmc report Name 1\|2\|3`, `/fmc unreport Name` | Reports a thief, withdraws a report |
+| `/fmc reports`, `/fmc dispute 1\|2` | Your reports and the ones about you; answer the latter |
+| `/fmc probe` | Diagnostics: APIs found, channel, delivery mode, players on the channel, recipes read |
+| `/fmc echo` | Tests again whether the hidden channel delivers messages |
+| `/fmc announce` | Sends your announce now |
+| `/fmc purge` | Empties the local directory |
+| `/fmc debug` | Debug messages |
 
 ## How it works
 

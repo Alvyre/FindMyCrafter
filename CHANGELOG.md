@@ -3,6 +3,7 @@
 - New: favorites and blocked players (right-click a crafter), watch list, Trade alert, crafter tooltip lines, prefilled whisper, rare recipe flag, search suggestions, reagents and cooldowns in answers, crafter note, demo mode (/fmc test), LibDataBroker launcher.
 - New: options "Share my professions with" (everyone by default), "Answer for my other characters" (off by default), automatic busy state.
 - New: Artisan Network users join the directory (read only).
+- New: Welcome page on first launch, What's new after an update (/fmc welcome, /fmc news).
 - Network: faction in every message, other faction ignored; pause during messaging lockdown; copies to group and Battle.net friends; users pass known peers to newcomers.
 
 **FR**
@@ -10,6 +11,7 @@
 - Nouveau : favoris et joueurs bloqués (clic droit sur un artisan), liste de surveillance, alerte Commerce, artisans dans les infobulles, chuchotement pré-rempli, recette rare, suggestions de recherche, composants et temps de recharge dans les réponses, note d'artisan, mode démo (/fmc test), bouton LibDataBroker.
 - Nouveau : options « Partager mes métiers avec » (tout le monde par défaut), « Répondre pour mes autres personnages » (désactivée par défaut), état occupé automatique.
 - Nouveau : les utilisateurs d'Artisan Network rejoignent l'annuaire (lecture seule).
+- Nouveau : page Bienvenue au premier lancement, Quoi de neuf après une mise à jour (/fmc welcome, /fmc news).
 - Réseau : faction dans chaque message, l'autre faction est ignorée ; pause pendant le verrouillage de la messagerie ; copies au groupe et aux amis Battle.net ; chaque utilisateur transmet les pairs qu'il connaît aux nouveaux venus.
 
 **v0.1.0** (draft, not tested in game yet)

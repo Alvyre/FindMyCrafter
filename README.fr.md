@@ -22,6 +22,7 @@ Addon pour **World of Warcraft: Forever**, inspiré du livre des artisans de Dof
 - **Langues** : cochez les langues que vous parlez. Par défaut, celle de votre client.
 - **Recettes** : ouvrez une fois chaque fenêtre de métier pour que l'addon lise vos recettes, leurs composants et leurs temps de recharge.
 - **Artisans sans FindMyCrafter** (une option chacun) : liens de métier collés dans le chat, annonces dans Commerce et Général, métiers de la guilde, profils de l'addon UsedIn, utilisateurs de l'addon Artisan Network. L'annuaire marque les trois premières sources « non vérifiées » et ne retransmet jamais ces artisans.
+- **Bienvenue et Quoi de neuf** : au premier lancement, une page présente l'addon ; après une mise à jour, une fenêtre liste les changements.
 - **Bouton de minicarte** : clic gauche ouvre la fenêtre, clic droit les paramètres. Titan Panel, ElvUI et les autres barres LibDataBroker affichent le même bouton si une autre addon charge LibDataBroker.
 
 ## Signaler un voleur
@@ -34,6 +35,25 @@ Après un échange qui a mal tourné (composants gardés, objet non livré, paie
 - à partir de 3 signalements pondérés (réglable), le joueur porte une marque rouge dans l'annuaire, disparaît des résultats et ses demandes restent sans réponse ; « Faire confiance malgré tout » lève ce blocage pour vous ;
 - un signalement expire 30 jours après l'échange ;
 - le joueur signalé voit le nombre et les motifs, jamais les auteurs, et peut répondre avec `/fmc dispute 1` (je conteste) ou `2` (litige réglé).
+
+## Commandes
+
+| Commande | Effet |
+|---|---|
+| `/fmc` (ou `/findmycrafter`, `/artisans`) | Ouvre ou ferme la fenêtre |
+| `/fmc options` | Paramètres |
+| `/fmc welcome`, `/fmc news` | Ouvre la page Bienvenue ou Quoi de neuf |
+| `/fmc test` | Ajoute ou retire des artisans de démonstration |
+| `/fmc note texte` | Note d'artisan jointe aux annonces |
+| `/fmc watch [lien]`, `/fmc unwatch [lien]` | Surveille un objet ; sans lien, liste les objets surveillés |
+| `/fmc fav Nom`, `/fmc block Nom`, `/fmc trust Nom` | Ajoute ou retire un favori, un blocage, une confiance ; sans nom, liste |
+| `/fmc report Nom 1\|2\|3`, `/fmc unreport Nom` | Signale un voleur, retire un signalement |
+| `/fmc reports`, `/fmc dispute 1\|2` | Vos signalements et ceux qui vous visent ; répondre à ces derniers |
+| `/fmc probe` | Diagnostic : API présentes, canal, mode d'envoi, joueurs sur le canal, recettes lues |
+| `/fmc echo` | Reteste si le canal caché livre les messages |
+| `/fmc announce` | Envoie votre annonce tout de suite |
+| `/fmc purge` | Vide l'annuaire local |
+| `/fmc debug` | Messages de débogage |
 
 ## Fonctionnement
 
