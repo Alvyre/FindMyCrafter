@@ -30,7 +30,7 @@ local function LoadDatabase()
 end
 
 local function BuildUI(app)
-    local actions = NS.CrafterActions.New(app.contacts, app.reports)
+    local actions = NS.CrafterActions.New(app.contacts, app.reports, app.directory)
     local formatter = NS.CrafterRowFormatter.New(app.catalog, app.contacts, app.reports, actions)
     local search = NS.SearchPresenter.New({ bus = app.bus, requester = app.requester, linkParser = app.linkParser,
         formatter = formatter, gateway = app.gateway, contacts = app.contacts, reports = app.reports,
@@ -170,6 +170,7 @@ function NS.Bootstrap()
     app.identity = NS.PlayerIdentity.New()
     app.capabilities = NS.Capabilities.New()
     app.linkParser = NS.LinkParser.New()
+    app.languageGuesser = NS.LanguageGuesser.New(app.catalog)
     app.characters = NS.CharacterRepository.New(db.characters, app.identity)
     app.directory = NS.DirectoryRepository.New(db.directory, app.bus)
     app.directory:Prune(app.settings:Get("cacheRetentionDays"))
@@ -247,8 +248,8 @@ function NS.Bootstrap()
 
     -- Sources without our protocol
     app.registry = NS.CollectorRegistry.New(app.bus, app.settings)
-    app.registry:Register(NS.TradeLinkCollector.New(app.bus, app.identity, app.linkParser, app.catalog))
-    app.registry:Register(NS.ChatAdCollector.New(app.bus, app.identity, app.linkParser, app.catalog))
+    app.registry:Register(NS.TradeLinkCollector.New(app.bus, app.identity, app.linkParser, app.catalog, app.languageGuesser))
+    app.registry:Register(NS.ChatAdCollector.New(app.bus, app.identity, app.linkParser, app.catalog, app.languageGuesser))
     app.registry:Register(NS.GuildCollector.New(app.bus, app.identity, app.catalog))
     app.registry:Register(NS.UsedInBridgeCollector.New(app.bus, app.identity, app.catalog, app.transport))
     app.registry:Register(NS.ArtisanNetworkCollector.New(app.bus, app.identity, app.catalog, app.transport))

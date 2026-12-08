@@ -88,7 +88,8 @@ function Widgets.OpenTradeLink(link)
 end
 
 -- Context menu: one shared frame with a button per entry, closed by a click elsewhere.
--- items: list of { label, fn, disabled, checked }. width: at least 212.
+-- items: list of { label, fn, disabled, checked, keepOpen }. width: at least 212.
+-- keepOpen: the menu stays open after the click (multiple choice lists).
 local MENU_ROW = 18
 local menu
 
@@ -140,6 +141,10 @@ function Widgets.ShowMenu(owner, items, width)
         b.label:SetText(item.disabled and string.format("|cff808080%s|r", item.label) or item.label)
         b.check:SetShown(item.checked == true)
         b:SetScript("OnClick", function()
+            if item.keepOpen then
+                if not item.disabled then item.fn() end
+                return
+            end
             menu:Hide()
             if not item.disabled then item.fn() end
         end)
@@ -253,6 +258,68 @@ function Widgets.Dropdown(parent, width, options, onChange)
     end)
     b.options = options
     b:SetValue(options[1].value)
+    return b
+end
+
+-- Multiple choice drop-down list: the list stays open while the player ticks options.
+-- options: list of { value, label }; texts: { all = "All ...", many = "%d ..." }.
+-- onChange(selected) gets a set { [value] = true }, or nil when nothing is ticked (= all).
+function Widgets.MultiDropdown(parent, width, options, texts, onChange)
+    local b = Widgets.Dropdown(parent, width, { { value = false, label = texts.all } }, function() end)
+    b.selected = {}
+    b.choices = options
+
+    function b:Count()
+        local n = 0
+        for _ in pairs(self.selected) do n = n + 1 end
+        return n
+    end
+    function b:Selected()
+        return self:Count() > 0 and self.selected or nil
+    end
+    function b:Refresh()
+        local n = self:Count()
+        if n == 0 then
+            self:SetText(texts.all)
+        elseif n == 1 then
+            for _, o in ipairs(self.choices) do
+                if self.selected[o.value] then self:SetText(o.label) end
+            end
+        else
+            self:SetText(string.format(texts.many, n))
+        end
+    end
+    function b:SetSelected(set)
+        self.selected = {}
+        for value in pairs(set or {}) do self.selected[value] = true end
+        self:Refresh()
+    end
+    function b:Toggle(value)
+        self.selected[value] = not self.selected[value] or nil
+        self:Refresh()
+        onChange(self:Selected())
+    end
+    function b:Clear()
+        self.selected = {}
+        self:Refresh()
+        onChange(nil)
+    end
+    function b:OpenMenu()
+        local items = { { label = texts.all, checked = self:Count() == 0, fn = function() self:Clear(); self:OpenMenu() end, keepOpen = true } }
+        for _, o in ipairs(self.choices) do
+            items[#items + 1] = { label = o.label, checked = self.selected[o.value] == true, keepOpen = true,
+                fn = function() self:Toggle(o.value); self:OpenMenu() end }
+        end
+        Widgets.ShowMenu(self, items, width)
+    end
+    b:SetScript("OnClick", function(self)
+        if Widgets.MenuOwner() == self then
+            Widgets.HideMenu()
+            return
+        end
+        self:OpenMenu()
+    end)
+    b:Refresh()
     return b
 end
 

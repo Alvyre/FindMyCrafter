@@ -56,6 +56,21 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.2.2",
+        enUS = {
+            "Directory: tick several professions and several languages in the filters.",
+            "Right-click a crafter seen through a link or an ad: Remove from the list. They come back if they post again.",
+            "Crafters seen without the addon get a language, guessed from their profession link or the words of their message.",
+            "What's new: the Welcome button no longer overflows.",
+        },
+        frFR = {
+            "Annuaire : coche plusieurs métiers et plusieurs langues dans les filtres.",
+            "Clic droit sur un artisan repéré par un lien ou une annonce : Retirer de la liste. Il revient s'il reposte.",
+            "Les artisans repérés sans l'addon reçoivent une langue, devinée d'après leur lien de métier ou les mots de leur message.",
+            "Quoi de neuf : le bouton Bienvenue ne déborde plus.",
+        },
+    },
+    {
         version = "0.2.1",
         enUS = {
             "Directory: drop-down lists for the profession and language filters. Herbalism, Mining and Skinning are gone from the lists.",

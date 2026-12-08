@@ -16,8 +16,9 @@ NS.TradeLinkCollector = TradeLinkCollector
 -- Chat types where a link counts as "seen around you" (zone kept).
 local LOCAL_CHAT = { CHAT_MSG_SAY = true, CHAT_MSG_YELL = true, CHAT_MSG_CHANNEL = true }
 
-function TradeLinkCollector:Init(bus, identity, linkParser, catalog)
+function TradeLinkCollector:Init(bus, identity, linkParser, catalog, languages)
     self:Setup(bus, "tradeLink", "collectTradeLinks")
+    self.languages = languages
     self.identity = identity
     self.linkParser = linkParser
     self.catalog = catalog
@@ -47,7 +48,10 @@ function TradeLinkCollector:OnChat(event, text, sender, guid, gameChannel)
             local key, name = self.identity:Normalize(full)
             name = self.identity:CleanName(name)
             if key and name and not self.identity:IsMe(full) then
+                local label = link.link and link.link:match("|h(%[[^|]+%])|h")
+                local language = self.languages and self.languages:Guess(text, { label })
                 self:Observe({
+                    languages = language and { language } or nil,
                     key = key, name = name, classFile = self.identity:CleanClass(classFile),
                     zone = LOCAL_CHAT[event] and self.identity:CurrentZone() or nil,
                     professions = { [skillLineID] = { level = 0 } },

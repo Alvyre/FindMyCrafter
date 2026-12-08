@@ -403,7 +403,7 @@ check("gathering professions not listed", not listed[182] and not listed[186] an
 check("gathering profession never shared", app.policy:IsShared(186) == false)
 local profOptions = {}
 for _, o in ipairs(app.directoryPresenter:ProfessionOptions()) do profOptions[o.value or 0] = true end
-check("directory filter without gathering professions", profOptions[0] and profOptions[333] and not profOptions[182])
+check("directory filter without gathering professions", profOptions[333] and not profOptions[182])
 local freshStore = {}
 local fresh = ns.Settings.New(freshStore, app.bus)
 check("fishing and first aid hidden by default", fresh:IsProfessionHidden(356) and fresh:IsProfessionHidden(129) and not fresh:IsProfessionHidden(197))
@@ -466,6 +466,42 @@ st:Step(1)
 check("stepper stays in range", st:Value() == 10 and stepped == 10)
 check("settings page built on two columns", #app.settingsPanel.refreshers > 30, #app.settingsPanel.refreshers)
 app.settingsPanel:Refresh()
+
+-- 25. Second game test: remove, multiple filters, language guess ------------------------
+check("language from the link text", app.languageGuesser:FromLinkLabel("[Enchanting]") == "enUS" and app.languageGuesser:FromLinkLabel("[Enchantement]") == "frFR")
+check("language from the message words", app.languageGuesser:FromText("Enchanteur dispo, vos compos et un pourboire") == "frFR"
+    and app.languageGuesser:FromText("LF tailoring? I can make bags with your mats") == "enUS"
+    and app.languageGuesser:FromText("craft mats") == nil)
+check("ad crafter gets a guessed language", anna.languages and anna.languages[1] == "frFR", anna.languages and anna.languages[1])
+FireEvent("CHAT_MSG_CHANNEL", "Biete Verzauberkunst, eure Mats und Trinkgeld", "Hans", "", "2. Handel", "", "", 2, 2, "Handel", 0, 0, "")
+check("German ad guessed deDE", dir:Get("Hans") and dir:Get("Hans").languages[1] == "deDE")
+local relayGerman = codec:Decode(codec:Encode({ type = "T", zone = "", faction = "A",
+    crafters = { { name = "Hans", professions = { 333 }, items = {}, language = "deDE" } } })[1])
+check("relay carries the language", relayGerman.crafters[1].language == "deDE")
+
+check("several professions: any of them", #dir:Query({ skillLineIDs = { [333] = true, [171] = true } }) >= 2)
+check("several languages: any of them", #dir:Query({ languages = { deDE = true, frFR = true } }) >= 2
+    and #dir:Query({ languages = { koKR = true } }) == 0)
+local changed
+local md = ns.Widgets.MultiDropdown(UIParent, 150, { { value = 197, label = "Tailoring" }, { value = 333, label = "Enchanting" } },
+    { all = "All", many = "%d professions" }, function(set) changed = set end)
+md:Toggle(197)
+md:Toggle(333)
+check("multiple choice list", changed[197] and changed[333] and md:GetText() == "2 professions")
+md:Clear()
+check("multiple choice cleared means all", changed == nil and md:GetText() == "All")
+
+local function hasRemove(key)
+    for _, item in ipairs(app.actions:Items(key)) do
+        if item.label == ns.L.MENU_REMOVE then return item end
+    end
+end
+local removeItem = hasRemove("Annastasia")
+check("link crafter can be removed", removeItem ~= nil)
+removeItem.fn()
+check("removed from the list", dir:Get("Annastasia") == nil)
+dir:Observe({ key = "Verified", name = "Verified", source = "addon", professions = { [197] = { level = 1 } } })
+check("addon crafter can't be removed", hasRemove("Verified") == nil and dir:Remove("Verified") == false)
 
 table.insert(results, string.format("%d failed", failed))
 return table.concat(results, "\n") .. "\n"

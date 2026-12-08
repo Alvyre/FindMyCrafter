@@ -21,7 +21,7 @@
 --   D;1;code                                               reported player's answer (broadcast)
 --   B;1                                                    bye: unavailable     (broadcast)
 --   P;1;nonce                                              echo probe           (CHANNEL, to ourselves)
---   T;1;zone;faction;name:class:prof.prof:item.item,...    Trade ads relayed    (broadcast)
+--   T;1;zone;faction;name:class:prof.prof:item.item[:lang],...  Trade ads relayed (broadcast)
 -- faction: A, H or N (unknown).
 -- Without channel delivery, A, Q and B travel by whisper and guild instead (Broadcaster).
 
@@ -324,7 +324,11 @@ SCHEMAS.T = {
             local name = CleanName(c.name)
             local class = type(c.classFile) == "string" and c.classFile:match("^%u+$") or ""
             if name and #items < MAX_RELAYED then
-                items[#items + 1] = string.format("%s:%s:%s:%s", name, class, DotList(c.professions, 4), DotList(c.items, 4))
+                local item = string.format("%s:%s:%s:%s", name, class, DotList(c.professions, 4), DotList(c.items, 4))
+                if type(c.language) == "string" and c.language:match("^%l%l%u%u$") then
+                    item = string.format("%s:%s", item, c.language)
+                end
+                items[#items + 1] = item
             end
         end
         return { CleanText(msg.zone, MAX_ZONE), Faction(msg.faction) }, items
@@ -332,11 +336,12 @@ SCHEMAS.T = {
     decode = function(fields, items)
         local crafters = {}
         for _, item in ipairs(items) do
-            local name, class, profs, ids = item:match("^([^:]+):(%u*):([%w.]*):([%w.]*)$")
+            local name, class, profs, ids, language = item:match("^([^:]+):(%u*):([%w.]*):([%w.]*):?(%a*)$")
             name = CleanName(name)
             if name and #crafters < MAX_RELAYED and #class <= 20 then
                 local c = { name = name, classFile = class ~= "" and class or nil,
-                    professions = DotDecode(profs, 4), items = DotDecode(ids, 4) }
+                    professions = DotDecode(profs, 4), items = DotDecode(ids, 4),
+                    language = language:match("^%l%l%u%u$") }
                 if #c.professions > 0 or #c.items > 0 then crafters[#crafters + 1] = c end
             end
         end

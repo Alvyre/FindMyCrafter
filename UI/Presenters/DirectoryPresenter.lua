@@ -29,22 +29,22 @@ function DirectoryPresenter:Attach(view)
     self.view = view
 end
 
--- Options for the profession filter: "All" then every profession.
+-- Options of the profession filter (several can be ticked; none = all).
 function DirectoryPresenter:ProfessionOptions()
-    local options = { { value = false, label = L.FILTER_ALL_PROFESSIONS } }
+    local options = {}
     for _, id in ipairs(self.catalog:Ids()) do options[#options + 1] = { value = id, label = self.catalog:Name(id) } end
     return options
 end
 
 function DirectoryPresenter:LanguageOptions()
-    local options = { { value = false, label = L.FILTER_ALL_LANGUAGES } }
+    local options = {}
     for _, code in ipairs(NS.LANGUAGES) do
         options[#options + 1] = { value = code, label = L[string.format("LANG_%s", code)] or code }
     end
     return options
 end
 
--- key: skillLineID | language | minLevel | zoneOnly | verifiedOnly | recentOnly | favoritesOnly
+-- key: skillLineIDs (set) | languages (set) | minLevel | zoneOnly | verifiedOnly | recentOnly | favoritesOnly
 function DirectoryPresenter:SetFilter(key, value)
     self.filters[key] = value or nil
     self:Refresh()
@@ -53,7 +53,7 @@ end
 function DirectoryPresenter:BuildFilter()
     local f = self.filters
     return {
-        skillLineID = f.skillLineID, language = f.language, minLevel = tonumber(f.minLevel),
+        skillLineIDs = f.skillLineIDs, languages = f.languages, minLevel = tonumber(f.minLevel),
         zone = f.zoneOnly and self.identity:CurrentZone() or nil,
         verifiedOnly = f.verifiedOnly, recentSeconds = f.recentOnly and RECENT_SECONDS or nil,
     }
@@ -67,14 +67,16 @@ function DirectoryPresenter:Refresh()
         local e = row.entry
         local favorite = self.contacts:IsFavorite(row.key)
         local professions = self.catalog:Listed(e.professions)
+        if filter.skillLineIDs then
+            -- Only the professions asked for.
+            for id in pairs(professions) do
+                if not filter.skillLineIDs[id] then professions[id] = nil end
+            end
+        end
         if next(professions) and not self.contacts:IsBlocked(row.key) and (favorite or not self.filters.favoritesOnly) then
             local c = { key = row.key, name = e.name, classFile = e.classFile, languages = e.languages,
                 source = e.source, lastSeen = e.lastSeen, professions = professions, note = e.note, demo = e.demo,
                 tradeLinks = e.tradeLinks }
-            if filter.skillLineID then
-                c.skillLineID = filter.skillLineID
-                c.level = e.professions[filter.skillLineID].level
-            end
             table.insert(favorite and favorites or others, self.formatter:Format(c))
         end
     end

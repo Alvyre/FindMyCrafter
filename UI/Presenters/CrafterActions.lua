@@ -4,8 +4,8 @@
 -- of the License, or (at your option) any later version. It comes WITHOUT ANY WARRANTY.
 -- See the LICENSE file.
 
--- CrafterActions: what a right click on a crafter row offers (favorite, block, report,
--- withdraw a report, trust anyway). Builds menu items for Widgets.ShowMenu (Command).
+-- CrafterActions: what a right click on a crafter row offers (favorite, block, remove a
+-- crafter seen without the addon, report, withdraw a report, trust anyway). Builds menu items for Widgets.ShowMenu (Command).
 
 local ADDON, NS = ...
 local L = NS.L
@@ -13,9 +13,11 @@ local L = NS.L
 local CrafterActions = NS.Class()
 NS.CrafterActions = CrafterActions
 
-function CrafterActions:Init(contacts, reports)
+-- directory: optional DirectoryRepository, for "Remove from the list".
+function CrafterActions:Init(contacts, reports, directory)
     self.contacts = contacts
     self.reports = reports
+    self.directory = directory
 end
 
 local function Toggle(label, on)
@@ -35,6 +37,10 @@ function CrafterActions:Items(key)
         { label = Toggle(L.MENU_FAVORITE, contacts:IsFavorite(key)), fn = function() contacts:Toggle("favorites", key) end },
         { label = Toggle(L.MENU_BLOCK, contacts:IsBlocked(key)), fn = function() contacts:Toggle("blocked", key) end },
     }
+    local entry = self.directory and self.directory:Get(key)
+    if entry and NS.DirectoryRepository.Trust(entry.source) < NS.VERIFIED_TRUST then
+        items[#items + 1] = { label = L.MENU_REMOVE, fn = function() self.directory:Remove(key) end }
+    end
     if reports:IsEnabled() then
         local canReport = reports:CanReport(key)
         for _, reason in ipairs(NS.ReportService.REASONS) do

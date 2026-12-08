@@ -12,8 +12,9 @@ Addon for **World of Warcraft: Forever**, inspired by the crafter book of Dofus.
 
 - **Find a crafter**: `/fmc` opens the window. In the "Search" tab, shift-click an item or a recipe, or type part of its name: suggestions show while you type. Available crafters who know the recipe answer within a few seconds. Each row shows their name, languages, profession, the recipe cooldown and a "Whisper" button that prepares the message with the link, without sending it. A row's tooltip lists the reagents, with what you have in your bags and bank. "Rare recipe" flags an item only one or two crafters can make.
 - **Watch**: on an item search, the "Watch" button alerts you when a crafter of that item shows up.
-- **Directory**: the "Directory" tab lists known crafters, with drop-down lists for profession and language, and filters for minimum level, language, zone, verified crafters, recently seen ones and favorites. Only crafters of your faction show.
-- **Right-click a crafter**: favorite (top of the list), block (hidden everywhere, their requests ignored), report a thief.
+- **Directory**: the "Directory" tab lists known crafters, with multiple choice lists for professions and languages, and filters for minimum level, language, zone, verified crafters, recently seen ones and favorites. Only crafters of your faction show.
+- **Right-click a crafter**: favorite (top of the list), block (hidden everywhere, their requests ignored), report a thief, remove a crafter seen through a link or an ad (they come back if they post again).
+- **Language guess**: a crafter seen without the addon gets a language from their profession link text or the words of their message.
 - **Tooltips**: an item's tooltip tells which known crafters and which characters of your account can craft it.
 - **Availability**: one main switch and one box per profession (Fishing and First Aid start unchecked; gathering professions are never listed). "Share my professions with" picks everyone (default), your guild or nobody. Away, in combat or in an instance, the addon pauses announces and answers.
 - **Other characters** (off by default): the addon also answers with the recipes of your other characters on the same realm and side, with their name.

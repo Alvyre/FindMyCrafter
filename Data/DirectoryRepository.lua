@@ -165,6 +165,16 @@ function DirectoryRepository:MarkOptedOut(key)
     self.bus:Publish(NS.Events.DIRECTORY_UPDATED, key)
 end
 
+-- Removes a crafter seen without our protocol ("link" or "unverified"): they come back
+-- if they post again. Crafters running the addon can't be removed this way.
+function DirectoryRepository:Remove(key)
+    local e = self.store[key]
+    if not e or Trust(e.source) >= NS.VERIFIED_TRUST then return false end
+    self.store[key] = nil
+    self.bus:Publish(NS.Events.DIRECTORY_UPDATED, key)
+    return true
+end
+
 -- Drops entries not seen for `days` days, and demo entries (never kept across sessions).
 function DirectoryRepository:Prune(days)
     local limit = self.clock() - days * 86400
@@ -184,23 +194,22 @@ local function Matches(e, f, now)
     if f.verifiedOnly and Trust(e.source) < NS.VERIFIED_TRUST then return false end
     if f.recentSeconds and now - (e.lastSeen or 0) > f.recentSeconds then return false end
     if f.zone and e.zone ~= f.zone then return false end
-    if f.language then
+    if f.languages then
         local speaks = false
         for _, code in ipairs(e.languages or {}) do
-            if code == f.language then speaks = true end
+            if f.languages[code] then speaks = true end
         end
         if not speaks then return false end
     end
     if f.itemID and not e.knownItems[f.itemID] then return false end
     if f.spellID and not e.knownSpells[f.spellID] then return false end
-    if f.skillLineID then
-        local p = e.professions[f.skillLineID]
-        if not p then return false end
-        if f.minLevel and (p.level or 0) < f.minLevel then return false end
-    elseif f.minLevel then
-        local best = 0
-        for _, p in pairs(e.professions) do best = math.max(best, p.level or 0) end
-        if best < f.minLevel then return false end
+    if f.skillLineIDs or f.minLevel then
+        -- Any of the asked professions (all of them when none is asked) at the minimum level.
+        local ok = false
+        for id, p in pairs(e.professions) do
+            if (not f.skillLineIDs or f.skillLineIDs[id]) and (p.level or 0) >= (f.minLevel or 0) then ok = true end
+        end
+        if not ok then return false end
     end
     return true
 end
@@ -211,7 +220,8 @@ function DirectoryRepository:CraftersOf(kind, id)
     return self:Query(filter)
 end
 
--- filter: { skillLineID, minLevel, language, zone, verifiedOnly, recentSeconds, itemID, spellID }.
+-- filter: { skillLineIDs = set, minLevel, languages = set, zone, verifiedOnly, recentSeconds,
+--          itemID, spellID }.
 -- Returns a list of { key = , entry = }, most recently seen first.
 function DirectoryRepository:Query(filter)
     local now = self.clock()

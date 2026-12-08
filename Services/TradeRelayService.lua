@@ -66,7 +66,8 @@ function TradeRelayService:OnObserved(obs)
     local professions = FirstIds(obs.professions, function(id) return catalog:IsKnown(id) and not catalog:IsGathering(id) end)
     local items = FirstIds(obs.knownItems, function() return true end)
     if #professions == 0 and #items == 0 then return end
-    self.pending[obs.key] = { name = obs.key, classFile = obs.classFile, professions = professions, items = items }
+    self.pending[obs.key] = { name = obs.key, classFile = obs.classFile, professions = professions, items = items,
+        language = obs.languages and obs.languages[1] }
     self.order[#self.order + 1] = obs.key
     self:Schedule()
 end
@@ -131,7 +132,8 @@ function TradeRelayService:Handle(msg, context)
             if next(professions) or next(knownItems) then
                 self.bus:Publish(NS.Events.CRAFTER_OBSERVED, { key = key, name = name, source = "chat",
                     classFile = self.identity:CleanClass(c.classFile), zone = msg.zone ~= "" and msg.zone or nil,
-                    professions = professions, knownItems = knownItems })
+                    professions = professions, knownItems = knownItems,
+                    languages = c.language and { c.language } or nil })
             end
         end
     end

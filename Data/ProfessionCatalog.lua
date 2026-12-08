@@ -92,6 +92,21 @@ function ProfessionCatalog:Name(id)
     return p.names[column]
 end
 
+-- Language of each column of names.
+local NAME_LOCALES = { "enUS", "frFR", "deDE", "esES" }
+
+-- Locale whose name of a profession is `name` ("Enchantement" -> frFR), or nil.
+function ProfessionCatalog:LanguageOfName(name)
+    if type(name) ~= "string" then return nil end
+    name = name:lower()
+    for _, p in pairs(self.professions) do
+        for column, n in ipairs(p.names) do
+            if n:lower() == name then return NAME_LOCALES[column] end
+        end
+    end
+    return nil
+end
+
 -- Every known name, lower case, mapped to its profession id (for chat detection).
 function ProfessionCatalog:NameIndex()
     if self.nameIndex then return self.nameIndex end

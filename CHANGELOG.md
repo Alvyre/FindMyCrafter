@@ -1,3 +1,15 @@
+**v0.2.2** (draft, after the second game test)
+- Directory: multiple choice filters for professions and languages.
+- Right-click menu: "Remove from the list" for crafters seen through a link or an ad (not for addon users). They come back if they post again.
+- Language guess for crafters seen without the addon: profession link text first (written in the writer's client language), then common words of the message. The Trade relay carries it.
+- What's new: shorter Welcome button, sized to its text.
+
+**FR**
+- Annuaire : filtres à choix multiple pour les métiers et les langues.
+- Menu clic droit : « Retirer de la liste » pour les artisans repérés par un lien ou une annonce (pas pour les utilisateurs de l'addon). Ils reviennent s'ils repostent.
+- Langue devinée pour les artisans repérés sans l'addon : texte du lien de métier d'abord (écrit dans la langue du client de l'auteur), puis mots courants du message. Le relais Commerce la transmet.
+- Quoi de neuf : bouton Bienvenue plus court, à la taille de son texte.
+
 **v0.2.1** (draft, after the first game test)
 - Directory: drop-down lists for the profession and language filters; gathering professions (Herbalism, Mining, Skinning) removed from lists and never shared.
 - Fishing and First Aid start unshared.

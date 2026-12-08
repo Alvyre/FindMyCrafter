@@ -4,7 +4,7 @@
 -- of the License, or (at your option) any later version. It comes WITHOUT ANY WARRANTY.
 -- See the LICENSE file.
 
--- DirectoryView: "Directory" tab. Filters (profession, language, minimum level, my zone,
+-- DirectoryView: "Directory" tab. Filters (professions, languages, minimum level, my zone,
 -- verified only, seen recently) and the list of known crafters. No logic: the
 -- DirectoryPresenter decides everything.
 
@@ -22,12 +22,14 @@ function DirectoryView:Init(parent, presenter)
     self.parent = parent
     local width = parent:GetWidth()
 
-    local profession = Widgets.Dropdown(parent, 170, presenter:ProfessionOptions(),
-        function(value) presenter:SetFilter("skillLineID", value) end)
+    local profession = Widgets.MultiDropdown(parent, 170, presenter:ProfessionOptions(),
+        { all = L.FILTER_ALL_PROFESSIONS, many = L.FILTER_N_PROFESSIONS },
+        function(set) presenter:SetFilter("skillLineIDs", set) end)
     profession:SetPoint("TOPLEFT", parent, "TOPLEFT", 4, 0)
 
-    local language = Widgets.Dropdown(parent, 150, presenter:LanguageOptions(),
-        function(value) presenter:SetFilter("language", value) end)
+    local language = Widgets.MultiDropdown(parent, 150, presenter:LanguageOptions(),
+        { all = L.FILTER_ALL_LANGUAGES, many = L.FILTER_N_LANGUAGES },
+        function(set) presenter:SetFilter("languages", set) end)
     language:SetPoint("LEFT", profession, "RIGHT", 6, 0)
 
     local levelLabel = Widgets.Label(parent, L.FILTER_MIN_LEVEL)

@@ -105,7 +105,10 @@ function WelcomeWindow:Show(page, heading, text)
     f.text:SetText(text)
     f.content:SetHeight((f.text:GetStringHeight() or 0) + 10)
     f.scroll:SetVerticalScroll(0)
-    f.switch:SetText(page == WelcomeWindow.WELCOME and L.NEWS_TITLE or L.WELCOME_TITLE)
+    f.switch:SetText(page == WelcomeWindow.WELCOME and L.NEWS_TITLE or L.WELCOME_SHORT)
+    local label = f.switch:GetFontString()
+    local textWidth = label and label:GetStringWidth() or 0
+    f.switch:SetWidth(math.max(120, textWidth + 30))
     f:Show()
 end
 

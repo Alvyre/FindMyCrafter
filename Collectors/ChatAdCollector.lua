@@ -33,8 +33,9 @@ local BUYER_WORDS = {
     "busco", "compro", "quien puede", "alguien puede",
 }
 
-function ChatAdCollector:Init(bus, identity, linkParser, catalog)
+function ChatAdCollector:Init(bus, identity, linkParser, catalog, languages)
     self:Setup(bus, "chat", "collectChatAds")
+    self.languages = languages
     self.identity = identity
     self.linkParser = linkParser
     self.catalog = catalog
@@ -98,5 +99,7 @@ function ChatAdCollector:CHAT_MSG_CHANNEL(text, sender, _, _, _, _, zoneChannelI
     ad.key, ad.name, ad.classFile = key, name, classFile
     ad.zone = self.identity:CurrentZone()
     ad.relayable = true
+    local language = self.languages and self.languages:Guess(text)
+    if language then ad.languages = { language } end
     self:Observe(ad)
 end
