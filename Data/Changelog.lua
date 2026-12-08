@@ -56,6 +56,11 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.3.1",
+        enUS = { "FindMyCrafter tab on the right edge of the profession window, below the tabs of other addons: it opens the window next to it. Option in Display." },
+        frFR = { "Onglet FindMyCrafter sur le bord droit de la fenêtre de métier, sous les onglets des autres addons : il ouvre la fenêtre à côté. Option dans Affichage." },
+    },
+    {
         version = "0.3.0",
         enUS = {
             "Crafter tab in the main window: a big Available switch with a summary of what others see, your crafter settings, the professions you share (only the ones you learned) and your languages. An Options button opens the other settings.",

@@ -43,6 +43,7 @@ local DEFAULTS = {
     autoBusy = true,             -- AFK, in combat or in an instance: no announce, no answer
     crafterNote = "",            -- short terms sent with announces ("your mats, free")
     showTooltip = true,          -- "Who can craft" lines in item tooltips
+    professionTab = true,        -- FindMyCrafter tab on the profession window
     tradeAlert = true,           -- toast when Trade asks for something we can craft
     watchAlert = true,           -- toast when a crafter of a watched item shows up
     reportsEnabled = true,       -- shared thief reports

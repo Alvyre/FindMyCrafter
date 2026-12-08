@@ -347,6 +347,7 @@ end
 function SettingsPanel:BuildDisplay(column)
     local s = self.settings
     column:Check(self:Flag("showTooltip", L.OPT_TOOLTIP, L.OPT_TOOLTIP_DESC))
+    column:Check(self:Flag("professionTab", L.OPT_PROFESSION_TAB, L.OPT_PROFESSION_TAB_DESC))
     column:Check({ label = L.OPT_MINIMAP,
         get = function() return not s:Get("minimap").hide end,
         set = function(v)

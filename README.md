@@ -26,6 +26,7 @@ Addon for **World of Warcraft: Forever**, inspired by the crafter book of Dofus.
 - **Trade relay** (option, on by default): in a city, you pass the crafter ads seen in Trade and General on to the other addon users; far from a city, you get theirs. At most 8 crafters per batch every 1 to 2 minutes, each crafter once per 30 minutes whoever relays it, and a relayed crafter is never relayed again. They stay "unverified".
 - **Profession links**: when a crafter pasted a profession link in chat, or runs FindMyCrafter and opened their profession window once, their profession shows in gold in the lists. Click it to open their recipes, as in the chat.
 - **Welcome and What's new**: on first launch a page presents the addon; after an update, a window lists the changes.
+- **Profession window tab**: a FindMyCrafter tab on the right edge of the profession window, below other addons' tabs, opens the window next to it (option in Display).
 - **Minimap button**: left-click opens the window, right-click the settings. Titan Panel, ElvUI and other LibDataBroker bars show the same launcher when another addon loads LibDataBroker.
 
 ## Reporting a thief

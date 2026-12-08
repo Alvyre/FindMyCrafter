@@ -80,6 +80,12 @@ function Widget:IsVisible()
     return true
 end
 function Widget:GetParent() return self._parent end
+function Widget:SetParent(p) self._parent = p end
+function Widget:GetChildren()
+    local out = {}
+    for _, w in ipairs(WIDGETS) do if w._parent == self and w._kind ~= "Texture" and w._kind ~= "FontString" then out[#out + 1] = w end end
+    return unpack(out)
+end
 function Widget:SetText(t) self._text = t end
 function Widget:GetText() return self._text end
 function Widget:SetFormattedText(f, ...) self._text = string.format(f, ...) end

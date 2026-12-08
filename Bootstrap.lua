@@ -47,6 +47,7 @@ local function BuildUI(app)
         app.mainWindow:Toggle()
         app.settingsPanel:Open()
     end)
+    app.professionTab = NS.ProfessionTab.New(app.settings, function(host) app.mainWindow:ShowDocked(host) end, app.bus)
     app.settingsPanel = NS.SettingsPanel.New(app.settings, app.catalog, app.capabilities, app.registry, app.characters)
     local toggle = function() app.mainWindow:Toggle() end
     local options = function() app.settingsPanel:Open() end

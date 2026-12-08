@@ -605,5 +605,24 @@ for _, c in ipairs(app.registry:All()) do if c.key == "usedIn" then bridge = c e
 local fromSaved = bridge:LinksFrom({ [333] = { d = "trade:Player-1-00AA:7411:333", l = "Enchantement" }, [197] = { d = "bad|", l = "x" } })
 check("UsedIn saved links read", fromSaved and fromSaved[333] ~= nil and fromSaved[197] == nil)
 
+-- 31. Tab on the profession window -------------------------------------------------------
+ProfessionsFrame = CreateFrame("Frame", nil, UIParent)
+CreateFrame("Button", nil, ProfessionsFrame)  -- another addon's tab
+app.professionTab:Update()
+local ptab = app.professionTab.tab
+check("profession window gets our tab", ptab ~= nil and ptab:IsShown())
+ptab:RunScript("OnClick")
+check("tab opens the window docked", app.mainWindow.frame:IsShown() and app.mainWindow.docked == ProfessionsFrame)
+ptab:RunScript("OnClick")
+check("second click closes it", not app.mainWindow.frame:IsShown())
+app.settings:Set("professionTab", false)
+check("setting hides the tab", not ptab:IsShown())
+app.settings:Set("professionTab", true)
+check("setting shows it again", ptab:IsShown())
+ProfessionsFrame:Hide()
+FireEvent("TRADE_SKILL_CLOSE")
+check("tab hidden with the window", not ptab:IsShown())
+ProfessionsFrame = nil
+
 table.insert(results, string.format("%d failed", failed))
 return table.concat(results, "\n") .. "\n"

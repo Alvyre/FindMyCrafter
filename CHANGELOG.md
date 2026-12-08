@@ -1,3 +1,9 @@
+**v0.3.1**
+- New: FindMyCrafter tab on the right edge of the profession window, placed below the tabs of other addons such as SkillUp Forever. A click opens FindMyCrafter next to the profession window, a second click closes it. Option "Tab on the profession window" in Display, on by default.
+
+**FR**
+- Nouveau : onglet FindMyCrafter sur le bord droit de la fenêtre de métier, placé sous les onglets des autres addons comme SkillUp Forever. Un clic ouvre FindMyCrafter à côté de la fenêtre de métier, un second clic le ferme. Option « Onglet sur la fenêtre de métier » dans Affichage, activée par défaut.
+
 **v0.3.0**
 First public version, tested in game on WoW Forever.
 - New: Crafter tab in the main window. A big "Available" switch with a summary of what others see, your crafter settings, the professions you share (only the ones you learned, all shared by default) and your languages. An Options button opens the other settings.

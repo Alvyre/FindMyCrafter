@@ -97,6 +97,29 @@ end
 
 function MainWindow:Show()
     if not self.frame then self:Create() end
+    if self.docked then
+        self.docked = nil
+        self.frame:ClearAllPoints()
+        self.frame:SetPoint("CENTER")
+    end
+    self.frame:Show()
+end
+
+-- Opens the window next to another one (the profession window), or closes it when it
+-- is already docked there.
+function MainWindow:ShowDocked(anchor)
+    if not self.frame then self:Create() end
+    if self.frame:IsShown() and self.docked == anchor then
+        self.frame:Hide()
+        return
+    end
+    self.frame:ClearAllPoints()
+    if anchor then
+        self.frame:SetPoint("TOPLEFT", anchor, "TOPRIGHT", 48, 0)
+    else
+        self.frame:SetPoint("CENTER")
+    end
+    self.docked = anchor
     self.frame:Show()
 end
 
