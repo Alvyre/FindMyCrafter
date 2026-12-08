@@ -11,9 +11,11 @@
 -- UsedIn protocol (see its Comm.lua): fields separated by ";", numbers in base 36.
 --   H;seq;1;class;faction;profs(id:rank,...);Name-Realm   profile start
 --   R;seq;recipeID,...                                    learned recipes
+--   L;seq;skillLine;trade:guid:spell:skill;Label          profession link (UsedIn 0.3.9+)
 --   E;seq                                                 profile end
 -- UsedInDB.remote[key] = { name, fullName, class, profs = { [id] = rank },
---   learned = { ["prof:itemID"] = true or ["s:spellID"] = true }, time }
+--   learned = { ["prof:itemID"] = true or ["s:spellID"] = true },
+--   links = { [skillLine] = { d = "trade:...", l = "Label" } } (0.3.9+), time }
 
 local ADDON, NS = ...
 local Base36 = NS.Base36
@@ -62,6 +64,21 @@ function UsedInBridgeCollector:ProfessionsFrom(profs)
     return out
 end
 
+-- { [skillLine] = { d = data, l = label } } -> { [base id] = clickable link }, or nil.
+function UsedInBridgeCollector:LinksFrom(links)
+    local out
+    for id, link in pairs(type(links) == "table" and links or {}) do
+        local base = self.catalog:BaseId(tonumber(id))
+        local clean = base and type(link) == "table" and type(link.l) == "string"
+            and NS.LinkParser.TradeLink(link.d, string.format("[%s]", link.l))
+        if clean then
+            out = out or {}
+            out[base] = clean
+        end
+    end
+    return out
+end
+
 function UsedInBridgeCollector:ReadSaved()
     local remote = type(UsedInDB) == "table" and type(UsedInDB.remote) == "table" and UsedInDB.remote
     if not remote then return end
@@ -76,6 +93,7 @@ function UsedInBridgeCollector:ReadSaved()
                 self:Observe({
                     key = key, name = name, classFile = self.identity:CleanClass(p.class),
                     professions = self:ProfessionsFrom(p.profs), knownItems = knownItems, knownSpells = knownSpells,
+                    tradeLinks = self:LinksFrom(p.links),
                 })
             end
         end
@@ -97,7 +115,7 @@ function UsedInBridgeCollector:OnMessage(text, chatType, sender)
             id, rank = Base36.Decode(id), Base36.Decode(rank)
             if id and rank and rank <= 1000 then profs[id] = rank end
         end
-        self.pending[sender] = { seq = seq, class = f[4], profs = profs, spells = {}, nSpells = 0 }
+        self.pending[sender] = { seq = seq, class = f[4], profs = profs, spells = {}, nSpells = 0, links = {} }
     elseif kind == "R" then
         local p = self.pending[sender]
         if not p or p.seq ~= seq then return end
@@ -108,6 +126,13 @@ function UsedInBridgeCollector:OnMessage(text, chatType, sender)
                 p.nSpells = p.nSpells + 1
             end
         end
+    elseif kind == "L" then
+        local p = self.pending[sender]
+        local id = Base36.Decode(f[3] or "")
+        local data, label = f[4], NS.MessageCodec.CleanText(f[5], 40)
+        if not p or p.seq ~= seq or not id or type(data) ~= "string" or #data > 120
+            or not data:match("^trade:[%w%-:]+$") or label == "" then return end
+        p.links[id] = { d = data, l = label }
     elseif kind == "E" then
         local p = self.pending[sender]
         if not p or p.seq ~= seq then return end
@@ -118,6 +143,7 @@ function UsedInBridgeCollector:OnMessage(text, chatType, sender)
         self:Observe({
             key = key, name = name, classFile = self.identity:CleanClass(p.class),
             professions = self:ProfessionsFrom(p.profs), knownSpells = p.spells,
+            tradeLinks = self:LinksFrom(p.links),
         })
     end
 end

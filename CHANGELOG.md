@@ -2,7 +2,7 @@
 First public version, tested in game on WoW Forever.
 - New: Crafter tab in the main window. A big "Available" switch with a summary of what others see, your crafter settings, the professions you share (only the ones you learned, all shared by default) and your languages. An Options button opens the other settings.
 - New: options page in framed boxes. Sources, professions listed in the directory (Fishing and First Aid off by default), alerts, display, reports.
-- New: click a crafter's profession to open their recipes, as in the chat. Works for profession links pasted in chat and for every FindMyCrafter user who opened their profession window once.
+- New: click a crafter's profession to open their recipes, as in the chat. Works for profession links pasted in chat, for every FindMyCrafter user who opened their profession window once, and for UsedIn profiles that carry the link (UsedIn "L" message).
 - New: recipe cooldowns of FindMyCrafter users in the directory. Green CD badge when one is ready, the wait otherwise, and each recipe in the tooltip. Unknown for crafters seen without the addon.
 - New: Trade relay (option). In a city, you pass the crafter ads seen in Trade and General on to other addon users far from a city. Rate limited, never relayed twice, kept unverified.
 - New: language guessed for crafters seen without the addon, from their profession link, then from the words of their message.
@@ -16,7 +16,7 @@ First public version, tested in game on WoW Forever.
 Première version publique, testée en jeu sur WoW Forever.
 - Nouveau : onglet Artisan dans la fenêtre principale. Un grand interrupteur « Disponible » avec un résumé de ce que voient les autres, tes réglages d'artisan, les métiers que tu partages (seulement ceux appris, tous partagés par défaut) et tes langues. Un bouton Options ouvre les autres réglages.
 - Nouveau : page d'options en cadres. Sources, métiers affichés dans l'annuaire (Pêche et Secourisme désactivés par défaut), alertes, affichage, signalements.
-- Nouveau : clic sur le métier d'un artisan pour ouvrir ses recettes, comme dans le chat. Marche pour les liens de métier collés dans le chat et pour tous les utilisateurs de FindMyCrafter qui ont ouvert une fois leur fenêtre de métier.
+- Nouveau : clic sur le métier d'un artisan pour ouvrir ses recettes, comme dans le chat. Marche pour les liens de métier collés dans le chat, pour tous les utilisateurs de FindMyCrafter qui ont ouvert une fois leur fenêtre de métier, et pour les profils UsedIn qui transmettent le lien (message « L » d'UsedIn).
 - Nouveau : temps de recharge des recettes des utilisateurs de FindMyCrafter dans l'annuaire. Badge CD vert quand une recette est prête, l'attente sinon, et chaque recette dans l'infobulle. Inconnus pour les artisans repérés sans l'addon.
 - Nouveau : relais Commerce (option). En capitale, tu transmets aux joueurs de l'addon loin d'une capitale les annonces d'artisans vues dans Commerce et Général. Débit limité, jamais relayé deux fois, reste non vérifié.
 - Nouveau : langue devinée pour les artisans repérés sans l'addon, d'après leur lien de métier puis les mots de leur message.

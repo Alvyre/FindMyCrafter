@@ -593,5 +593,17 @@ local demoVm = app.formatter:Format(demoResults[1], "x")
 check("demo answers show the whisper button", demoVm.target ~= nil)
 app.demo:Toggle()
 
+-- 30. Profession links shared by UsedIn ---------------------------------------------------
+FireEvent("CHAT_MSG_ADDON", "UsedIn", "H;7;1;MAGE;Alliance;" .. B.Encode(197) .. ":" .. B.Encode(250) .. ";Linker", "GUILD", "Linker")
+FireEvent("CHAT_MSG_ADDON", "UsedIn", "L;7;" .. B.Encode(197) .. ";trade:Player-1-00FF:3908:197;Couture", "GUILD", "Linker")
+FireEvent("CHAT_MSG_ADDON", "UsedIn", "L;7;" .. B.Encode(197) .. ";trade:x|Hitem:1;Couture", "GUILD", "Linker")
+FireEvent("CHAT_MSG_ADDON", "UsedIn", "E;7", "GUILD", "Linker")
+local linker = dir:Get("Linker")
+check("UsedIn profile link makes the profession clickable", linker and linker.tradeLinks and linker.tradeLinks[197] == "|cffffd000|Htrade:Player-1-00FF:3908:197|h[Couture]|h|r", linker and linker.tradeLinks and linker.tradeLinks[197])
+local bridge
+for _, c in ipairs(app.registry:All()) do if c.key == "usedIn" then bridge = c end end
+local fromSaved = bridge:LinksFrom({ [333] = { d = "trade:Player-1-00AA:7411:333", l = "Enchantement" }, [197] = { d = "bad|", l = "x" } })
+check("UsedIn saved links read", fromSaved and fromSaved[333] ~= nil and fromSaved[197] == nil)
+
 table.insert(results, string.format("%d failed", failed))
 return table.concat(results, "\n") .. "\n"

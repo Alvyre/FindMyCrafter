@@ -74,7 +74,7 @@ Replies always come by whisper. Nothing is sent inside an instance or during a m
 
 - `/fmc probe` then `/fmc echo` show the delivery mode and the number of players on the hidden channel.
 - Guild professions depend on `GetGuildTradeSkillInfo`, not confirmed on Forever.
-- UsedIn profiles carry no profession link: those crafters are not clickable.
+- UsedIn crafters are clickable only once UsedIn sends their profession link (its "L" message, next UsedIn version).
 
 ## Development
 

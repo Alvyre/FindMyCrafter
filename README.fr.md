@@ -74,7 +74,7 @@ Les réponses arrivent toujours en chuchotement. Rien ne part en instance ni pen
 
 - `/fmc probe` puis `/fmc echo` affichent le mode d'envoi et le nombre de joueurs sur le canal caché.
 - Les métiers de la guilde dépendent de `GetGuildTradeSkillInfo`, non confirmé sur Forever.
-- Les profils UsedIn ne contiennent pas de lien de métier : ces artisans ne sont pas cliquables.
+- Les artisans UsedIn ne sont cliquables que si UsedIn transmet leur lien de métier (son message « L », prochaine version d'UsedIn).
 
 ## Développement
 
