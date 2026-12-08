@@ -56,6 +56,11 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.2.9",
+        enUS = { "Demo mode (/fmc test): a search by item or recipe gets answers from 7 demo crafters, with levels, reagents, cooldowns and the Whisper button." },
+        frFR = { "Mode démo (/fmc test) : une recherche d'objet ou de recette reçoit les réponses de 7 artisans de démo, avec niveaux, composants, temps de recharge et bouton Chuchoter." },
+    },
+    {
         version = "0.2.8",
         enUS = {
             "Crafters who run the addon: their profession is clickable in the lists and opens their recipes. Each player's link is read when they open their profession window, then sent with their announces.",

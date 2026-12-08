@@ -576,5 +576,22 @@ local sentL = SentOf(nil, "L")[1]
 local lm = sentL and codec:Decode(sentL.text)
 check("announce followed by our profession link", lm and lm.skillLineID == 333 and lm.label == "Enchantement", sentL and sentL.text)
 
+-- 29. Demo answers for screenshots ---------------------------------------------------------
+app.demo:Toggle()
+Advance(10)
+app.requester:Ask({ kind = "item", value = 9187 })
+Advance(5)
+local demoResults = app.requester:Results()
+local answeredDemo, withReagents, withCooldown = 0, 0, 0
+for _, r in ipairs(demoResults) do
+    if r.answered then answeredDemo = answeredDemo + 1 end
+    if r.reagents and #r.reagents == 3 then withReagents = withReagents + 1 end
+    if r.cooldownMinutes then withCooldown = withCooldown + 1 end
+end
+check("demo crafters answer a search", answeredDemo >= 7 and withReagents >= 7 and withCooldown >= 2 and demoResults[1].skillLineID == 171, answeredDemo)
+local demoVm = app.formatter:Format(demoResults[1], "x")
+check("demo answers show the whisper button", demoVm.target ~= nil)
+app.demo:Toggle()
+
 table.insert(results, string.format("%d failed", failed))
 return table.concat(results, "\n") .. "\n"

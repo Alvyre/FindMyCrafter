@@ -1,3 +1,9 @@
+**v0.2.9** (draft)
+- Demo mode: item or recipe searches get simulated answers from 7 demo crafters (levels 225 to 300, one alt, reagents, two cooldowns), e.g. for screenshots. Elixir of Greater Agility uses its real recipe and reagents.
+
+**FR**
+- Mode démo : les recherches d'objet ou de recette reçoivent des réponses simulées de 7 artisans de démo (niveaux 225 à 300, un reroll, composants, deux temps de recharge), par exemple pour les captures. L'Élixir d'agilité supérieure utilise sa vraie recette et ses vrais composants.
+
 **v0.2.8** (draft)
 - Profession links of addon users: read from C_TradeSkillUI.GetTradeSkillListLink when their own window opens, sent after each announce ("L" message: skill, trade data, label), stored on their directory entry so the profession is clickable. UsedIn profiles carry no profession link, so UsedIn crafters stay non-clickable.
 

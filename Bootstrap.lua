@@ -219,7 +219,7 @@ function NS.Bootstrap()
     app.tradeRelay = NS.TradeRelayService.New({ bus = app.bus, settings = app.settings, identity = app.identity,
         codec = app.codec, broadcaster = app.broadcaster, catalog = app.catalog, contacts = app.contacts,
         reports = app.reports })
-    app.demo = NS.DemoService.New(app.bus, app.directory)
+    app.demo = NS.DemoService.New(app.bus, app.directory, app.requester)
     app.autocomplete = NS.AutocompleteIndex.New({ bus = app.bus, characters = app.characters,
         directory = app.directory, watchList = app.watchList })
 

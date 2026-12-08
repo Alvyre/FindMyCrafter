@@ -25,9 +25,68 @@ local CRAFTERS = {
     { "Demo Hugo", "WARLOCK", { "frFR", "esES" }, "Stormwind", { [197] = 150 }, { 2996, 4245 } },
 }
 
-function DemoService:Init(bus, directory)
+-- Simulated answers to a search while the demo is on (screenshots, trying the addon):
+-- level, alt, minutes of cooldown left (nil = no cooldown).
+local ANSWERS = {
+    { "Demo Carmen", 300, nil, 0 },
+    { "Demo Aline", 295, nil, nil },
+    { "Demo Elise", 285, nil, 95 },
+    { "Demo Bjorn", 275, "Demo Brann", nil },
+    { "Demo Hugo", 260, nil, nil },
+    { "Demo Farid", 240, nil, 600 },
+    { "Demo Greta", 225, nil, nil },
+}
+
+-- Known recipes for the answers: item -> { recipe spell, profession, reagents }.
+local RECIPES = {
+    [9187] = { 11467, 171, { { itemID = 8838, count = 1 }, { itemID = 3821, count = 1 }, { itemID = 3372, count = 1 } } },
+}
+local DEFAULT_REAGENTS = { { itemID = 2589, count = 3 }, { itemID = 2320, count = 1 } }
+
+-- requester: RequesterService, fed with the simulated answers.
+function DemoService:Init(bus, directory, requester)
     self.bus = bus
     self.directory = directory
+    self.requester = requester
+    if bus and requester then
+        bus:Subscribe(NS.Events.QUERY_STARTED, function(query) self:OnQuery(query) end)
+    end
+end
+
+-- The profession that makes an item: our own recipes or what the directory knows.
+function DemoService:ProfessionOf(query)
+    local known = RECIPES[query.value]
+    if query.kind == "item" and known then return known[2] end
+    for _, row in ipairs(self.directory:CraftersOf(query.kind == "spell" and "spell" or "item", query.value)) do
+        local e = row.entry
+        local id = query.kind == "spell" and e.knownSpells[query.value] or e.knownItems[query.value]
+        if id and id ~= 0 then return id end
+    end
+    return 171
+end
+
+-- Demo on: the demo crafters answer the search one after the other, as real players do.
+function DemoService:OnQuery(query)
+    if not self:IsActive() or query.kind == "text" then return end
+    local queryId = self.requester:Current().queryId
+    local known = query.kind == "item" and RECIPES[query.value]
+    local skillLineID = self:ProfessionOf(query)
+    local recipeID = known and known[1] or (query.kind == "spell" and query.value or query.value)
+    local itemID = query.kind == "item" and query.value or 0
+    local reagents = known and known[3] or DEFAULT_REAGENTS
+    for i, answer in ipairs(ANSWERS) do
+        local name, level, alt, cooldown = answer[1], answer[2], answer[3], answer[4]
+        local entry = self.directory:Get(name)
+        C_Timer.After(0.4 * i + math.random() * 0.3, function()
+            local current = self.requester:Current()
+            if not current or current.queryId ~= queryId then return end
+            local context = { sender = name, name = name }
+            self.requester:OnReply({ queryId = queryId, languages = entry and entry.languages or { "enUS" },
+                skillLineID = skillLineID, level = level, alt = alt,
+                recipes = { { recipeID = recipeID, itemID = itemID, cooldownMinutes = cooldown } } }, context)
+            self.requester:OnReagents({ queryId = queryId, recipeID = recipeID, reagents = reagents }, context)
+        end)
+    end
 end
 
 function DemoService:IsActive()
