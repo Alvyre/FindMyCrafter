@@ -56,6 +56,15 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.2.8",
+        enUS = {
+            "Crafters who run the addon: their profession is clickable in the lists and opens their recipes. Each player's link is read when they open their profession window, then sent with their announces.",
+        },
+        frFR = {
+            "Artisans qui ont l'addon : leur métier est cliquable dans les listes et ouvre leurs recettes. Le lien de chacun est lu quand il ouvre sa fenêtre de métier, puis envoyé avec ses annonces.",
+        },
+    },
+    {
         version = "0.2.7",
         enUS = {
             "New Crafter tab in the main window: the availability switch, crafter settings, shared professions and spoken languages moved there from the options.",

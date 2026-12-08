@@ -1,3 +1,9 @@
+**v0.2.8** (draft)
+- Profession links of addon users: read from C_TradeSkillUI.GetTradeSkillListLink when their own window opens, sent after each announce ("L" message: skill, trade data, label), stored on their directory entry so the profession is clickable. UsedIn profiles carry no profession link, so UsedIn crafters stay non-clickable.
+
+**FR**
+- Liens de métier des utilisateurs de l'addon : lus via C_TradeSkillUI.GetTradeSkillListLink à l'ouverture de leur propre fenêtre, envoyés après chaque annonce (message « L » : métier, données du lien, libellé), gardés dans l'annuaire pour rendre le métier cliquable. Les profils UsedIn ne contiennent pas de lien de métier : les artisans UsedIn restent non cliquables.
+
 **v0.2.7** (draft)
 - Main window: new "Crafter" tab (availability switch with summary, crafter settings, shared professions, languages), built by SettingsPanel from the same boxes; the options page keeps sources, directory, alerts, display and reports.
 - Options button in the main window.

@@ -113,6 +113,17 @@ function CharacterRepository:FindRecipesAll(query, isShared)
     return out
 end
 
+-- Profession link of the current character, read when its window opens.
+function CharacterRepository:SetTradeLink(skillLineID, link)
+    local c = self:Current()
+    c.tradeLinks = c.tradeLinks or {}
+    c.tradeLinks[skillLineID] = link
+end
+
+function CharacterRepository:TradeLinks()
+    return self:Current().tradeLinks or {}
+end
+
 -- Recipes of the current character that have a cooldown, in shared professions:
 -- list of { recipeID, itemID, minutes } (minutes left, 0 = ready), by recipe id.
 function CharacterRepository:Cooldowns(isShared)

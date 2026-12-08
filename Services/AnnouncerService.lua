@@ -111,6 +111,15 @@ function AnnouncerService:Announce()
     if #cooldowns > 0 then
         self.broadcaster:Broadcast(self.codec:Encode({ type = "C", cooldowns = cooldowns }), NS.SendQueue.LOW, nil, policy:BroadcastScope())
     end
+    -- Our profession links, so others can open our recipes from their lists.
+    for skillLineID, link in pairs(self.characters:TradeLinks()) do
+        local data = NS.LinkParser.LinkData(link)
+        local label = link:match("|h%[([^|]+)%]|h")
+        if data and label and policy:IsShared(skillLineID) then
+            local msg = { type = "L", skillLineID = skillLineID, data = data, label = label }
+            self.broadcaster:Broadcast(self.codec:Encode(msg), NS.SendQueue.LOW, nil, policy:BroadcastScope())
+        end
+    end
 end
 
 function AnnouncerService:SendBye()

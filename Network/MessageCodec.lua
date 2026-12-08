@@ -21,6 +21,7 @@
 --   D;1;code                                               reported player's answer (broadcast)
 --   B;1                                                    bye: unavailable     (broadcast)
 --   P;1;nonce                                              echo probe           (CHANNEL, to ourselves)
+--   L;1;skillLineID;trade:guid:spell:skill;label           our profession link (broadcast)
 --   C;1;recipe:item:minutes,...                            recipe cooldowns, 0 = ready (broadcast)
 --   T;1;zone;faction;name:class:prof.prof:item.item[:lang],...  Trade ads relayed (broadcast)
 -- faction: A, H or N (unknown).
@@ -300,6 +301,22 @@ SCHEMAS.P = {
     end,
 }
 
+-- Profession link of the sender: data ("trade:...") and label ("Enchanting", no brackets).
+SCHEMAS.L = {
+    encode = function(msg)
+        return { Base36.Encode(msg.skillLineID), msg.data, CleanText(msg.label, 40) }, nil
+    end,
+    decode = function(fields)
+        local skillLineID = Base36.Decode(fields[1])
+        local data = fields[2]
+        local label = CleanText(fields[3], 40)
+        if not skillLineID or type(data) ~= "string" or #data > 120 or not data:match("^trade:[%w%-:]+$") or label == "" then
+            return nil
+        end
+        return { skillLineID = skillLineID, data = data, label = label }
+    end,
+}
+
 -- Cooldowns of the sender's recipes that have one: minutes left, 0 = ready.
 local MAX_COOLDOWNS = 8
 local MAX_MINUTES = 60 * 24 * 7
@@ -383,7 +400,7 @@ SCHEMAS.B = {
 }
 
 -- Number of header fields per type (the item list, when there is one, comes after).
-local HEADER_SIZE = { A = 5, Q = 4, R = 5, G = 2, N = 0, S = 0, U = 1, D = 1, B = 0, P = 1, T = 2, C = 0 }
+local HEADER_SIZE = { A = 5, Q = 4, R = 5, G = 2, N = 0, S = 0, U = 1, D = 1, B = 0, P = 1, T = 2, C = 0, L = 3 }
 local HAS_ITEMS = { A = true, R = true, G = true, N = true, S = true, T = true, C = true }
 
 -- Encoding --------------------------------------------------------------------------

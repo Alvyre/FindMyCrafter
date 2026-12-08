@@ -6,7 +6,7 @@
 ## Notes-esES: Directorio de artesanos compartido entre todos los jugadores con el addon. Pide un objeto y los artesanos disponibles responden.
 ## Notes-esMX: Directorio de artesanos compartido entre todos los jugadores con el addon. Pide un objeto y los artesanos disponibles responden.
 ## Author: Romain
-## Version: 0.2.7
+## Version: 0.2.8
 ## SavedVariables: FindMyCrafterDB
 ## IconTexture: Interface\Icons\INV_Misc_Book_11
 ## AddonCompartmentFunc: FindMyCrafter_OnAddonCompartmentClick
@@ -48,6 +48,7 @@ Network\Handlers\ByeHandler.lua
 Network\Handlers\ReagentsHandler.lua
 Network\Handlers\PeersHandler.lua
 Network\Handlers\CooldownsHandler.lua
+Network\Handlers\TradeLinkHandler.lua
 
 Services\AvailabilityPolicy.lua
 Services\ProfileScanner.lua

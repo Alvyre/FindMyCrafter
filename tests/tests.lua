@@ -553,5 +553,28 @@ app.settings:SetListedInDirectory(333, true)
 check("summary names learned professions only", summaryOn:find(expect[1], 1, true) ~= nil and summaryOn:find("Pêche", 1, true) == nil, summaryOn)
 check("every profession has an icon", app.catalog:Icon(333):find("Engraving", 1, true) ~= nil)
 
+-- 28. Profession links of addon crafters --------------------------------------------------
+local lmsg = { type = "L", skillLineID = 171, data = "trade:Player-1-00CD:2259:171", label = "Alchimie" }
+local lback = codec:Decode(codec:Encode(lmsg)[1])
+check("profession link round trip", lback and lback.skillLineID == 171 and lback.data == lmsg.data and lback.label == "Alchimie")
+check("forged profession link refused", codec:Decode("L;1;4r;trade:x|Hitem:1;Alchimie") == nil)
+Receive(codec:Encode(lmsg)[1], "WHISPER", "Transmuter")
+local trl = dir:Get("Transmuter").tradeLinks
+check("addon crafter's profession becomes clickable", trl and trl[171] == "|cffffd000|Htrade:Player-1-00CD:2259:171|h[Alchimie]|h|r", trl and trl[171])
+Receive(codec:Encode({ type = "L", skillLineID = 197, data = "trade:Player-1-00EE:3908:197", label = "Couture" })[1], "WHISPER", "Farmer")
+check("profession link from a non-addon entry ignored", not (dir:Get("Farmer").tradeLinks and dir:Get("Farmer").tradeLinks[197]))
+C_TradeSkillUI = C_TradeSkillUI or {}
+local oldListLink = C_TradeSkillUI.GetTradeSkillListLink
+C_TradeSkillUI.GetTradeSkillListLink = function() return "|cffffd000|Htrade:Player-1-00AA:7411:333|h[Enchantement]|h|r" end
+app.scanner:ReadOwnLink(333)
+C_TradeSkillUI.GetTradeSkillListLink = oldListLink
+check("own profession link read from the window", app.characters:TradeLinks()[333] ~= nil)
+SENT = {}
+app.announcer:Announce()
+Advance(10)
+local sentL = SentOf(nil, "L")[1]
+local lm = sentL and codec:Decode(sentL.text)
+check("announce followed by our profession link", lm and lm.skillLineID == 333 and lm.label == "Enchantement", sentL and sentL.text)
+
 table.insert(results, string.format("%d failed", failed))
 return table.concat(results, "\n") .. "\n"

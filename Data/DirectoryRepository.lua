@@ -165,6 +165,15 @@ function DirectoryRepository:MarkOptedOut(key)
     self.bus:Publish(NS.Events.DIRECTORY_UPDATED, key)
 end
 
+-- Profession link sent by a crafter who runs the addon (already checked by the codec).
+function DirectoryRepository:SetTradeLink(key, skillLineID, link)
+    local e = self.store[key]
+    if not e or e.optedOut or Trust(e.source) < NS.VERIFIED_TRUST then return false end
+    MergeLinks(e, { [skillLineID] = link })
+    self.bus:Publish(NS.Events.DIRECTORY_UPDATED, key)
+    return true
+end
+
 -- Cooldowns sent by a crafter who runs the addon: list of { recipeID, itemID, minutes }.
 -- Stored as { recipeID, itemID, readyAt } in our own clock.
 function DirectoryRepository:SetCooldowns(key, cooldowns)

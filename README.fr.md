@@ -26,7 +26,7 @@ Addon pour **World of Warcraft: Forever**, inspiré du livre des artisans de Dof
 - **Recettes** : ouvrez une fois chaque fenêtre de métier pour que l'addon lise vos recettes, leurs composants et leurs temps de recharge.
 - **Artisans sans FindMyCrafter** (une option chacun) : liens de métier collés dans le chat, annonces dans Commerce et Général, métiers de la guilde, profils de l'addon UsedIn, utilisateurs de l'addon Artisan Network. L'annuaire marque les trois premières sources « non vérifiées » et ne retransmet jamais ces artisans, sauf par le relais Commerce.
 - **Relais Commerce** (option, activée par défaut) : en capitale, vous transmettez aux autres joueurs de l'addon les annonces d'artisans vues dans Commerce et Général ; loin d'une capitale, vous recevez les leurs. 8 artisans max par lot toutes les 1 à 2 minutes, chaque artisan une fois par 30 minutes quel que soit le relais, et un artisan relayé n'est jamais relayé à nouveau. Ils restent « non vérifiés ».
-- **Liens de métier** : quand un artisan a collé un lien de métier dans le chat, son métier s'affiche en or dans les listes. Cliquez dessus pour ouvrir ses recettes, comme dans le chat.
+- **Liens de métier** : quand un artisan a collé un lien de métier dans le chat, ou utilise FindMyCrafter et a ouvert une fois sa fenêtre de métier, son métier s'affiche en or dans les listes. Cliquez dessus pour ouvrir ses recettes, comme dans le chat.
 - **Bienvenue et Quoi de neuf** : au premier lancement, une page présente l'addon ; après une mise à jour, une fenêtre liste les changements.
 - **Bouton de minicarte** : clic gauche ouvre la fenêtre, clic droit les paramètres. Titan Panel, ElvUI et les autres barres LibDataBroker affichent le même bouton si une autre addon charge LibDataBroker.
 

@@ -55,6 +55,7 @@ function ProfileScanner:ScanWindow()
         return
     end
     self.characters:SetRecipes(snapshot.skillLineID, snapshot.recipes)
+    self:ReadOwnLink(snapshot.skillLineID)
     local professions = self.characters:Professions()
     local old = professions[snapshot.skillLineID]
     if not old or (snapshot.level > 0 and old.level ~= snapshot.level) then
@@ -62,6 +63,16 @@ function ProfileScanner:ScanWindow()
         self.bus:Publish(NS.Events.OWN_PROFESSIONS_CHANGED)
     end
     self.bus:Publish(NS.Events.OWN_RECIPES_CHANGED, snapshot.skillLineID, #snapshot.recipes)
+end
+
+-- Our own profession link, as the game builds it for the chat ([Enchanting]): sent with
+-- our announces so other players can open our recipes.
+function ProfileScanner:ReadOwnLink(skillLineID)
+    if not (C_TradeSkillUI and C_TradeSkillUI.GetTradeSkillListLink) then return end
+    local ok, text = pcall(C_TradeSkillUI.GetTradeSkillListLink)
+    if not ok or type(text) ~= "string" or NS.IsSecret(text) then return end
+    local link = NS.LinkParser:TradeLinks(text)[1]
+    if link and link.link then self.characters:SetTradeLink(skillLineID, link.link) end
 end
 
 function ProfileScanner:PLAYER_ENTERING_WORLD() self.refreshProfessions() end
