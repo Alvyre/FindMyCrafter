@@ -42,7 +42,11 @@ local function BuildUI(app)
     app.mainWindow = NS.MainWindow.New(app.bus, app.gateway, app.directory, {
         { label = L.TAB_SEARCH, create = function(parent) return NS.SearchView.New(parent, search) end },
         { label = L.TAB_DIRECTORY, create = function(parent) return NS.DirectoryView.New(parent, directory) end },
-    })
+        { label = L.TAB_CRAFTER, create = function(parent) return app.settingsPanel:CreateCrafterTab(parent) end },
+    }, function()
+        app.mainWindow:Toggle()
+        app.settingsPanel:Open()
+    end)
     app.settingsPanel = NS.SettingsPanel.New(app.settings, app.catalog, app.capabilities, app.registry, app.characters)
     local toggle = function() app.mainWindow:Toggle() end
     local options = function() app.settingsPanel:Open() end

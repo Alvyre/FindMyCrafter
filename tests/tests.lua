@@ -468,7 +468,12 @@ local st = ns.Widgets.Stepper(UIParent, 1, 10, 1, "%d", function(v) stepped = v 
 st:SetValue(10)
 st:Step(1)
 check("stepper stays in range", st:Value() == 10 and stepped == 10)
-check("settings page built in framed boxes", #app.settingsPanel.refreshers > 30, #app.settingsPanel.refreshers)
+local optionsOnly = #app.settingsPanel.refreshers
+app.mainWindow:Show()
+check("options page and crafter tab built in framed boxes", optionsOnly > 15 and #app.settingsPanel.refreshers > optionsOnly + 20, #app.settingsPanel.refreshers)
+check("main window has a crafter tab and an options button", #app.mainWindow.views == 3)
+app.mainWindow:Select(3)
+app.mainWindow:Toggle()
 app.settingsPanel:Refresh()
 
 -- 25. Second game test: remove, multiple filters, language guess ------------------------

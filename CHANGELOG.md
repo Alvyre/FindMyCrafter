@@ -1,3 +1,11 @@
+**v0.2.7** (draft)
+- Main window: new "Crafter" tab (availability switch with summary, crafter settings, shared professions, languages), built by SettingsPanel from the same boxes; the options page keeps sources, directory, alerts, display and reports.
+- Options button in the main window.
+
+**FR**
+- Fenêtre principale : nouvel onglet « Artisan » (interrupteur de disponibilité avec résumé, réglages d'artisan, métiers partagés, langues), construit par SettingsPanel avec les mêmes cadres ; la page d'options garde sources, annuaire, alertes, affichage et signalements.
+- Bouton Options dans la fenêtre principale.
+
 **v0.2.6** (draft)
 - Sharing and display split: "Professions I share" shows only learned professions, all shared by default (one-time migration clears the old Fishing/First Aid hiding); new setting "Professions listed in the directory" (directoryHidden) drives the window filter, Fishing and First Aid left out by default.
 - Announce interval is an internal constant (10 min); the setting is removed.

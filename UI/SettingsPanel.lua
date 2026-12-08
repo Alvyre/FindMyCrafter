@@ -4,8 +4,11 @@
 -- of the License, or (at your option) any later version. It comes WITHOUT ANY WARRANTY.
 -- See the LICENSE file.
 
--- SettingsPanel: the addon's page in the game options (a canvas page of the Settings
--- API): a big "available" switch with a summary, then one framed box per category. Without that API the same page opens as a window of its own.
+-- SettingsPanel: builds the settings pages out of framed boxes, one per category.
+--   - the addon's page in the game options (a canvas page of the Settings API):
+--     sources, directory, alerts, display, reports;
+--   - the "Crafter" tab of the main window: a big "available" switch with a summary,
+--     crafter settings, shared professions and spoken languages. Without that API the same page opens as a window of its own.
 -- Every control reads and writes through Settings, so validation and the
 -- SETTINGS_CHANGED event stay in one place.
 
@@ -14,7 +17,7 @@ local L = NS.L
 local Widgets = NS.Widgets
 
 local WIDTH = 640           -- the game's options canvas
-local BOX_WIDTH = 620
+local SCROLLBAR = 28
 local GAP = 10
 local ROW = 26
 
@@ -233,10 +236,10 @@ function SettingsPanel:Summary()
 end
 
 -- Big "Available as a crafter" switch at the top, with the summary line.
-function SettingsPanel:BuildHero(parent)
+function SettingsPanel:BuildHero(parent, width)
     local s = self.settings
     local hero = CreateFrame("Frame", nil, parent, "BackdropTemplate")
-    hero:SetSize(BOX_WIDTH, 48)
+    hero:SetSize(width, 48)
     if hero.SetBackdrop then
         hero:SetBackdrop({ bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
             edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 14,
@@ -363,68 +366,98 @@ function SettingsPanel:BuildReports(column)
     end)
 end
 
--- The page: the switch, then one framed box per category (layout "C" chosen by Romain).
-function SettingsPanel:CreatePage(frame)
+-- Pages, as lists of sections: "hero" (the big switch), { title, build, dim } for a full
+-- width box (dim: greyed out while unavailable), { pair = { section, section } } for two
+-- half-width boxes on one row.
+SettingsPanel.CRAFTER_PAGE = {
+    "hero",
+    { "OPT_SECTION_CRAFTER", "BuildCrafter", dim = true },
+    { "OPT_SECTION_PROFESSIONS", "BuildProfessions", dim = true },
+    { "OPT_SECTION_LANGUAGES", "BuildLanguages", dim = true },
+}
+SettingsPanel.OPTIONS_PAGE = {
+    { "OPT_SECTION_SOURCES", "BuildSources" },
+    { "OPT_SECTION_DIRECTORY", "BuildDirectory" },
+    { pair = { { "OPT_SECTION_ALERTS", "BuildAlerts" }, { "OPT_SECTION_DISPLAY", "BuildDisplay" } } },
+    { "OPT_SECTION_REPORTS", "BuildReports" },
+}
+
+-- Builds a page of framed boxes in `frame` (width: the frame's width).
+function SettingsPanel:CreatePage(frame, sections, width)
     local scroll = CreateFrame("ScrollFrame", nil, frame, "UIPanelScrollFrameTemplate")
-    scroll:SetPoint("TOPLEFT", frame, "TOPLEFT", 4, -8)
-    scroll:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -28, 8)
+    scroll:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, -4)
+    scroll:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -SCROLLBAR, 4)
     local content = CreateFrame("Frame", nil, scroll)
-    content:SetSize(WIDTH, 100)
+    local boxWidth = width - SCROLLBAR - 2 * GAP
+    content:SetSize(width - SCROLLBAR, 100)
     scroll:SetScrollChild(content)
 
     local refreshers = self.refreshers
-    local hero = self:BuildHero(content)
-    hero:SetPoint("TOPLEFT", content, "TOPLEFT", GAP, -4)
-    local rows = { { hero } }
-    local last = hero
-    local function below(frame)
-        frame:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -GAP)
+    local rows, dimmed, last = {}, {}, nil
+    local function place(frame)
+        if last then
+            frame:SetPoint("TOPLEFT", last, "BOTTOMLEFT", 0, -GAP)
+        else
+            frame:SetPoint("TOPLEFT", content, "TOPLEFT", GAP, -4)
+        end
         last = frame
     end
-    local function full(title, build)
-        local box = Box(content, BOX_WIDTH, title, function(c) build(self, c) end, refreshers)
-        below(box)
-        rows[#rows + 1] = { box }
-        return box
+    local function box(section, boxWidth)
+        local title, method = L[section[1]], self[section[2]]
+        return Box(content, boxWidth, title, function(c) method(self, c) end, refreshers)
     end
-    local dimmed = {
-        full(L.OPT_SECTION_CRAFTER, SettingsPanel.BuildCrafter),
-        full(L.OPT_SECTION_PROFESSIONS, SettingsPanel.BuildProfessions),
-        full(L.OPT_SECTION_LANGUAGES, SettingsPanel.BuildLanguages),
-    }
-    full(L.OPT_SECTION_SOURCES, SettingsPanel.BuildSources)
-    full(L.OPT_SECTION_DIRECTORY, SettingsPanel.BuildDirectory)
-    local half = (BOX_WIDTH - GAP) / 2
-    local alerts = Box(content, half, L.OPT_SECTION_ALERTS, function(c) self:BuildAlerts(c) end, refreshers)
-    below(alerts)
-    local display = Box(content, half, L.OPT_SECTION_DISPLAY, function(c) self:BuildDisplay(c) end, refreshers)
-    display:SetPoint("TOPLEFT", alerts, "TOPRIGHT", GAP, 0)
-    rows[#rows + 1] = { alerts, display }
-    full(L.OPT_SECTION_REPORTS, SettingsPanel.BuildReports)
+    for _, section in ipairs(sections) do
+        if section == "hero" then
+            local hero = self:BuildHero(content, boxWidth)
+            place(hero)
+            rows[#rows + 1] = { hero }
+        elseif section.pair then
+            local half = (boxWidth - GAP) / 2
+            local left, right = box(section.pair[1], half), box(section.pair[2], half)
+            place(left)
+            right:SetPoint("TOPLEFT", left, "TOPRIGHT", GAP, 0)
+            rows[#rows + 1] = { left, right }
+        else
+            local frame = box(section, boxWidth)
+            place(frame)
+            rows[#rows + 1] = { frame }
+            if section.dim then dimmed[#dimmed + 1] = frame end
+        end
+    end
 
     -- The scroll height follows the boxes (the shared professions box changes size).
     table.insert(refreshers, function()
         local height = 12
         for _, row in ipairs(rows) do
             local tallest = 0
-            for _, frame in ipairs(row) do tallest = math.max(tallest, frame:GetHeight() or 0) end
+            for _, f in ipairs(row) do tallest = math.max(tallest, f:GetHeight() or 0) end
             height = height + tallest + GAP
         end
         content:SetHeight(height)
     end)
 
     -- Crafter settings are greyed out while the switch is off (kept, not lost).
-    table.insert(refreshers, function()
-        local alpha = self.settings:Get("isAvailable") == true and 1 or 0.4
-        for _, box in ipairs(dimmed) do box:SetAlpha(alpha) end
-    end)
+    if #dimmed > 0 then
+        table.insert(refreshers, function()
+            local alpha = self.settings:Get("isAvailable") == true and 1 or 0.4
+            for _, f in ipairs(dimmed) do f:SetAlpha(alpha) end
+        end)
+    end
     frame:SetScript("OnShow", function() self:Refresh() end)
-    self.page = frame
     if self.settings.bus then
         self.settings.bus:Subscribe(NS.Events.SETTINGS_CHANGED, function()
             if frame:IsVisible() then self:Refresh() end
         end)
     end
+    return frame
+end
+
+-- The "Crafter" tab of the main window: the switch, crafter settings, shared
+-- professions and spoken languages. Returns a view for MainWindow.
+function SettingsPanel:CreateCrafterTab(parent)
+    self:CreatePage(parent, SettingsPanel.CRAFTER_PAGE, parent:GetWidth())
+    local panel = self
+    return { OnShown = function() panel:Refresh() end }
 end
 
 -- A window of its own, for clients without the Settings API.
@@ -453,13 +486,13 @@ function SettingsPanel:Build()
         frame.OnCommit = function() end
         frame.OnDefault = function() end
         frame.OnRefresh = function() self:Refresh() end
-        self:CreatePage(frame)
+        self:CreatePage(frame, SettingsPanel.OPTIONS_PAGE, WIDTH)
         self.category = Settings.RegisterCanvasLayoutCategory(frame, "FindMyCrafter")
         Settings.RegisterAddOnCategory(self.category)
     else
         local body
         self.window, body = self:CreateWindow()
-        self:CreatePage(body)
+        self:CreatePage(body, SettingsPanel.OPTIONS_PAGE, WIDTH)
         body:SetScript("OnShow", nil)
         self.window:SetScript("OnShow", function() self:Refresh() end)
     end

@@ -23,7 +23,9 @@ local STATE_TEXT = {
 }
 
 -- tabs: list of { label, create = function(parent) -> view with Show/Hide/OnShown? }
-function MainWindow:Init(bus, gateway, directory, tabs)
+-- openOptions: opens the options page (button at the top right).
+function MainWindow:Init(bus, gateway, directory, tabs, openOptions)
+    self.openOptions = openOptions
     self.gateway = gateway
     self.directory = directory
     self.tabs = tabs
@@ -62,6 +64,11 @@ function MainWindow:Create()
         button:SetPoint("TOPLEFT", f, "TOPLEFT", 12 + (i - 1) * 126, -30)
         button:SetScript("OnClick", function() self:Select(i) end)
         self.tabButtons[i] = button
+    end
+    if self.openOptions then
+        local options = Widgets.Button(f, L.OPTIONS_BUTTON, 100)
+        options:SetPoint("TOPRIGHT", f, "TOPRIGHT", -12, -30)
+        options:SetScript("OnClick", function() self.openOptions() end)
     end
     f:SetScript("OnShow", function()
         self:UpdateStatus()

@@ -20,7 +20,7 @@ local WELCOME = {
         "FindMyCrafter is a crafter directory shared by every player who runs it, guild or not.",
         "|cffffd100Find a crafter|r: /fmc, then shift-click an item or a recipe, or type its name. Available crafters who know it answer within seconds, with their languages. The Whisper button prepares your message.",
         "|cffffd100Directory|r: the second tab lists known crafters, with filters for profession, level, language and zone.",
-        "|cffffd100Be a crafter|r: open each profession window once, so the addon reads your recipes. In the options, pick the professions you show, your languages and who sees you.",
+        "|cffffd100Be a crafter|r: open each profession window once, so the addon reads your recipes. In the Crafter tab of /fmc, pick the professions you show, your languages and who sees you.",
         "|cffffd100Right-click a crafter|r: favorite, block, or report a thief after a trade that went wrong.",
         "|cffffd100Try it|r: /fmc test fills the window with demo crafters. /fmc test again removes them.",
         "Right-click the minimap button for the settings. /fmc help lists the commands.",
@@ -29,7 +29,7 @@ local WELCOME = {
         "FindMyCrafter est un annuaire d'artisans partagé entre tous les joueurs qui l'utilisent, guilde ou pas.",
         "|cffffd100Trouver un artisan|r : /fmc, puis Maj+clic sur un objet ou une recette, ou tapez son nom. Les artisans disponibles qui la connaissent répondent en quelques secondes, avec leurs langues. Le bouton Chuchoter prépare votre message.",
         "|cffffd100Annuaire|r : le deuxième onglet liste les artisans connus, avec des filtres par métier, niveau, langue et zone.",
-        "|cffffd100Devenir artisan|r : ouvrez une fois la fenêtre de chaque métier pour que l'addon lise vos recettes. Dans les options, choisissez les métiers montrés, vos langues et qui vous voit.",
+        "|cffffd100Devenir artisan|r : ouvrez une fois la fenêtre de chaque métier pour que l'addon lise vos recettes. Dans l'onglet Artisan de /fmc, choisissez les métiers montrés, vos langues et qui vous voit.",
         "|cffffd100Clic droit sur un artisan|r : favori, bloquer, ou signaler un voleur après un échange qui a mal tourné.",
         "|cffffd100Essayer|r : /fmc test remplit la fenêtre d'artisans de démonstration. /fmc test à nouveau les retire.",
         "Clic droit sur le bouton de la minicarte pour les paramètres. /fmc help liste les commandes.",
@@ -38,7 +38,7 @@ local WELCOME = {
         "FindMyCrafter ist ein Handwerkerverzeichnis, geteilt zwischen allen Spielern mit dem Addon, mit oder ohne Gilde.",
         "|cffffd100Handwerker finden|r: /fmc, dann Shift-Klick auf einen Gegenstand oder ein Rezept, oder den Namen eingeben. Verfügbare Handwerker, die es können, antworten in Sekunden, mit ihren Sprachen. Der Flüstern-Button bereitet deine Nachricht vor.",
         "|cffffd100Verzeichnis|r: Der zweite Reiter listet bekannte Handwerker, mit Filtern für Beruf, Stufe, Sprache und Zone.",
-        "|cffffd100Handwerker werden|r: Öffne jedes Berufsfenster einmal, damit das Addon deine Rezepte liest. In den Optionen wählst du gezeigte Berufe, deine Sprachen und wer dich sieht.",
+        "|cffffd100Handwerker werden|r: Öffne jedes Berufsfenster einmal, damit das Addon deine Rezepte liest. Im Reiter Handwerker von /fmc wählst du gezeigte Berufe, deine Sprachen und wer dich sieht.",
         "|cffffd100Rechtsklick auf einen Handwerker|r: Favorit, blockieren oder einen Dieb nach einem missglückten Handel melden.",
         "|cffffd100Ausprobieren|r: /fmc test füllt das Fenster mit Demo-Handwerkern. /fmc test entfernt sie wieder.",
         "Rechtsklick auf den Minikarten-Button öffnet die Einstellungen. /fmc help listet die Befehle.",
@@ -47,7 +47,7 @@ local WELCOME = {
         "FindMyCrafter es un directorio de artesanos compartido entre todos los jugadores que lo usan, con hermandad o sin ella.",
         "|cffffd100Buscar un artesano|r: /fmc, luego Mayús+clic en un objeto o una receta, o escribe su nombre. Los artesanos disponibles que la conocen responden en segundos, con sus idiomas. El botón Susurrar prepara tu mensaje.",
         "|cffffd100Directorio|r: la segunda pestaña lista los artesanos conocidos, con filtros por profesión, nivel, idioma y zona.",
-        "|cffffd100Ser artesano|r: abre una vez la ventana de cada profesión para que el addon lea tus recetas. En las opciones eliges las profesiones visibles, tus idiomas y quién te ve.",
+        "|cffffd100Ser artesano|r: abre una vez la ventana de cada profesión para que el addon lea tus recetas. En la pestaña Artesano de /fmc eliges las profesiones visibles, tus idiomas y quién te ve.",
         "|cffffd100Clic derecho en un artesano|r: favorito, bloquear o denunciar a un ladrón tras un intercambio que salió mal.",
         "|cffffd100Probar|r: /fmc test llena la ventana de artesanos de demostración. /fmc test otra vez los quita.",
         "Clic derecho en el botón del minimapa para los ajustes. /fmc help lista los comandos.",
@@ -55,6 +55,17 @@ local WELCOME = {
 }
 
 local CHANGES = {
+    {
+        version = "0.2.7",
+        enUS = {
+            "New Crafter tab in the main window: the availability switch, crafter settings, shared professions and spoken languages moved there from the options.",
+            "Options button at the top right of the main window.",
+        },
+        frFR = {
+            "Nouvel onglet Artisan dans la fenêtre principale : l'interrupteur de disponibilité, les réglages d'artisan, les métiers partagés et les langues parlées quittent les options pour cet onglet.",
+            "Bouton Options en haut à droite de la fenêtre principale.",
+        },
+    },
     {
         version = "0.2.6",
         enUS = {
