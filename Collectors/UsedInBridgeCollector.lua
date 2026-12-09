@@ -34,6 +34,7 @@ function UsedInBridgeCollector:Init(bus, identity, catalog, transport)
     self.catalog = catalog
     self.pending = {}
     self.savedRead = false
+    self.live = {}   -- key -> { name, profs, links } of profiles received this session
     transport:Subscribe(PREFIX, function(text, chatType, sender) self:OnMessage(text, chatType, sender) end)
 end
 
@@ -140,10 +141,38 @@ function UsedInBridgeCollector:OnMessage(text, chatType, sender)
         local key, name = self.identity:Normalize(sender)
         name = self.identity:CleanName(name)
         if not key or not name then return end
+        self.live[key] = { name = name, profs = p.profs, links = p.links }
         self:Observe({
             key = key, name = name, classFile = self.identity:CleanClass(p.class),
             professions = self:ProfessionsFrom(p.profs), knownSpells = p.spells,
             tradeLinks = self:LinksFrom(p.links),
         })
     end
+end
+
+-- Link state of each UsedIn profile, saved or received this session, sorted by name:
+-- { name, professions = count, links = { skillLine ids }, age = seconds or nil (live) }.
+function UsedInBridgeCollector:LinkReport()
+    local byKey = {}
+    local remote = type(UsedInDB) == "table" and type(UsedInDB.remote) == "table" and UsedInDB.remote or {}
+    local now = time()
+    for k, p in pairs(remote) do
+        if type(p) == "table" then
+            byKey[k] = { name = tostring(p.name or k), profs = p.profs, links = p.links, age = now - (tonumber(p.time) or now) }
+        end
+    end
+    for k, p in pairs(self.live) do byKey[k] = p end
+    local out = {}
+    for _, p in pairs(byKey) do
+        local professions, links = 0, {}
+        for _ in pairs(type(p.profs) == "table" and p.profs or {}) do professions = professions + 1 end
+        for id in pairs(type(p.links) == "table" and p.links or {}) do
+            local base = self.catalog:BaseId(tonumber(id))
+            if base then links[#links + 1] = base end
+        end
+        table.sort(links)
+        out[#out + 1] = { name = p.name, professions = professions, links = links, age = p.age }
+    end
+    table.sort(out, function(a, b) return a.name < b.name end)
+    return out
 end

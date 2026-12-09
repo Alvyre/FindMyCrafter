@@ -604,6 +604,15 @@ local bridge
 for _, c in ipairs(app.registry:All()) do if c.key == "usedIn" then bridge = c end end
 local fromSaved = bridge:LinksFrom({ [333] = { d = "trade:Player-1-00AA:7411:333", l = "Enchantement" }, [197] = { d = "bad|", l = "x" } })
 check("UsedIn saved links read", fromSaved and fromSaved[333] ~= nil and fromSaved[197] == nil)
+local usedInReport
+for _, r in ipairs(app.usedInBridge:LinkReport()) do if r.name == "Linker" then usedInReport = r end end
+check("/fmc usedin lists the links of a live profile", usedInReport and usedInReport.links[1] == 197 and usedInReport.age == nil, usedInReport and #usedInReport.links)
+local printed = {}
+local realPrint = print
+print = function(text) printed[#printed + 1] = tostring(text) end
+SlashCmdList.FINDMYCRAFTER("usedin")
+print = realPrint
+check("/fmc usedin prints a line per profile", table.concat(printed, "\n"):find("Linker", 1, true) ~= nil, table.concat(printed, " | "))
 
 -- 31. Tab on the profession window -------------------------------------------------------
 ProfessionsFrame = CreateFrame("Frame", nil, UIParent)

@@ -1,3 +1,9 @@
+**v0.3.6**
+- New: /fmc usedin lists the UsedIn profiles (saved or received this session), with the professions that have a clickable link and the profile's age. It also shows your own UsedIn version.
+
+**FR**
+- Nouveau : /fmc usedin liste les profils UsedIn (enregistrés ou reçus pendant la session), avec les métiers qui ont un lien cliquable et l'âge du profil. La commande affiche aussi ta version d'UsedIn.
+
 **v0.3.5**
 - Changed: the tab on the profession window shows as soon as the window opens, instead of one or two seconds later.
 - Changed: the tab goes in the space above SkillUp Forever's "?" tab, right after the profession tabs.

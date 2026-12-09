@@ -56,6 +56,11 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.3.6",
+        enUS = { "New command /fmc usedin: lists the UsedIn profiles and which professions have a clickable link." },
+        frFR = { "Nouvelle commande /fmc usedin : liste les profils UsedIn et les métiers qui ont un lien cliquable." },
+    },
+    {
         version = "0.3.5",
         enUS = { "The profession window tab shows as soon as the window opens, and goes above SkillUp Forever's \"?\" tab." },
         frFR = { "L'onglet de la fenêtre de métier s'affiche dès l'ouverture de la fenêtre, et se place au-dessus de l'onglet « ? » de SkillUp Forever." },

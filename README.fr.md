@@ -54,6 +54,7 @@ Après un échange qui a mal tourné (composants gardés, objet non livré, paie
 | `/fmc report Nom 1\|2\|3`, `/fmc unreport Nom` | Signale un voleur, retire un signalement |
 | `/fmc reports`, `/fmc dispute 1\|2` | Vos signalements et ceux qui vous visent ; répondre à ces derniers |
 | `/fmc probe` | Diagnostic : API présentes, canal, mode d'envoi, joueurs sur le canal, recettes lues |
+| `/fmc usedin` | Profils UsedIn, avec les métiers qui ont un lien cliquable |
 | `/fmc echo` | Reteste si le canal caché livre les messages |
 | `/fmc announce` | Envoie votre annonce tout de suite |
 | `/fmc purge` | Vide l'annuaire local |

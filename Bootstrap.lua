@@ -144,6 +144,23 @@ local function RegisterCommands(app)
             NS.Print(L.REPORTS_MINE_LINE, target, L[string.format("REPORT_REASON_%d", r.reason)])
         end
     end)
+    NS.RegisterCommand({ "usedin" }, function()
+        local bridge = app.usedInBridge
+        local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("UsedIn", "Version")
+        NS.Print(L.USEDIN_TITLE, tostring(version or "-"))
+        local report = bridge and bridge:LinkReport() or {}
+        if #report == 0 then NS.Print(L.USEDIN_NONE) end
+        for _, r in ipairs(report) do
+            local names = {}
+            for _, id in ipairs(r.links) do names[#names + 1] = app.catalog:Name(id) end
+            local age = not r.age and L.USEDIN_LIVE
+                or r.age >= 86400 and string.format(L.USEDIN_AGE_DAYS, math.floor(r.age / 86400))
+                or string.format(L.USEDIN_AGE_HOURS, math.floor(r.age / 3600))
+            print(string.format(string.format("  %s", L.USEDIN_LINE), r.name, r.professions,
+                #names > 0 and table.concat(names, ", ") or L.USEDIN_NO_LINK, age))
+        end
+        NS.Print(L.USEDIN_HINT)
+    end)
     NS.RegisterCommand({ "probe" }, function()
         NS.Print(L.PROBE_TITLE, NS.VERSION)
         for _, line in ipairs(app.capabilities:Report()) do
@@ -259,7 +276,8 @@ function NS.Bootstrap()
     app.registry:Register(NS.TradeLinkCollector.New(app.bus, app.identity, app.linkParser, app.catalog, app.languageGuesser))
     app.registry:Register(NS.ChatAdCollector.New(app.bus, app.identity, app.linkParser, app.catalog, app.languageGuesser))
     app.registry:Register(NS.GuildCollector.New(app.bus, app.identity, app.catalog))
-    app.registry:Register(NS.UsedInBridgeCollector.New(app.bus, app.identity, app.catalog, app.transport))
+    app.usedInBridge = NS.UsedInBridgeCollector.New(app.bus, app.identity, app.catalog, app.transport)
+    app.registry:Register(app.usedInBridge)
     app.registry:Register(NS.ArtisanNetworkCollector.New(app.bus, app.identity, app.catalog, app.transport))
 
     BuildUI(app)
