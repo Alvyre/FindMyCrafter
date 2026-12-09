@@ -607,13 +607,23 @@ check("UsedIn saved links read", fromSaved and fromSaved[333] ~= nil and fromSav
 
 -- 31. Tab on the profession window -------------------------------------------------------
 ProfessionsFrame = CreateFrame("Frame", nil, UIParent)
-CreateFrame("Button", nil, ProfessionsFrame)  -- another addon's tab
+local otherTab = CreateFrame("Button", nil, ProfessionsFrame)  -- another addon's tab
+otherTab.GetWidth = function() return 46 end
+otherTab.GetHeight = function() return 46 end
+otherTab.GetTop = function() return -10 end
+otherTab.GetBottom = function() return -56 end
+local otherTab2 = CreateFrame("Button", nil, ProfessionsFrame)
+otherTab2.GetWidth = function() return 46 end
+otherTab2.GetHeight = function() return 46 end
+otherTab2.GetTop = function() return 50 end
+otherTab2.GetBottom = function() return 4 end
 local forbidden = CreateFrame("Frame", nil, UIParent)
 forbidden.IsForbidden = function() return true end
 forbidden.IsShown = function() error("calling 'IsShown' on bad self (forbidden)") end
 app.professionTab:Update()
 local ptab = app.professionTab.tab
 check("profession window gets our tab", ptab ~= nil and ptab:IsShown())
+check("our tab takes the other tabs' size", ptab._w == 46 and ptab._h == 46, tostring(ptab._w))
 ptab:RunScript("OnClick")
 check("tab opens the window docked", app.mainWindow.frame:IsShown() and app.mainWindow.docked == ProfessionsFrame)
 ptab:RunScript("OnClick")

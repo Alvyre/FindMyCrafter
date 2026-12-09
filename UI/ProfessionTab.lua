@@ -17,8 +17,8 @@ NS.ProfessionTab = ProfessionTab
 
 -- The profession window: ProfessionsFrame on modern clients, TradeSkillFrame on old ones.
 local FRAME_NAMES = { "ProfessionsFrame", "TradeSkillFrame" }
-local SIZE = 36
-local GAP = 14
+local SIZE = 36      -- used when no other tab is there to copy
+local GAP = 4        -- used when fewer than two other tabs show their spacing
 local EDGE = 60      -- a frame whose left side is this close to the window's right side is a tab
 local ICON = "Interface\\Icons\\INV_Misc_Book_11"
 
@@ -44,13 +44,9 @@ end
 function ProfessionTab:Create(host)
     local tab = CreateFrame("Button", "FindMyCrafterProfessionTab", host)
     tab:SetSize(SIZE, SIZE)
-    local bg = tab:CreateTexture(nil, "BACKGROUND")
-    bg:SetTexture("Interface\\SpellBook\\SpellBook-SkillLineTab")
-    bg:SetSize(64, 64)
-    bg:SetPoint("TOPLEFT", tab, "TOPLEFT", -3, 11)
-    local icon = tab:CreateTexture(nil, "ARTWORK")
-    icon:SetTexture(ICON)
-    icon:SetAllPoints()
+    self.icon = tab:CreateTexture(nil, "ARTWORK")
+    self.icon:SetTexture(ICON)
+    self.icon:SetAllPoints()
     tab:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
     tab:SetScript("OnClick", function() self.openWindow(self.host) end)
     NS.Widgets.Tooltip(tab, "FindMyCrafter", L.PROFESSION_TAB_TOOLTIP)
@@ -58,46 +54,148 @@ function ProfessionTab:Create(host)
     return tab
 end
 
--- Is f a tab of another addon on the window's right edge? Forbidden (protected Blizzard)
--- frames can't even be asked whether they are shown: skip them.
-local function IsEdgeTab(f, right, top)
-    if type(f) ~= "table" or (f.IsForbidden and f:IsForbidden()) then return nil end
-    if not (f.IsShown and f:IsShown() and f.GetLeft) then return nil end
-    local left, bottom, width = f:GetLeft(), f:GetBottom(), f:GetWidth()
-    if left and bottom and width and width <= 64 and left >= right - 8 and left <= right + EDGE and bottom <= top then
-        return bottom
+-- Default look, when there is no other tab to copy: the old spellbook skill-line tab.
+function ProfessionTab:DefaultStyle(tab)
+    local bg = tab:CreateTexture(nil, "BACKGROUND")
+    self.defaultBg = bg
+    bg:SetTexture("Interface\\SpellBook\\SpellBook-SkillLineTab")
+    bg:SetSize(64 * tab:GetWidth() / 32, 64 * tab:GetHeight() / 32)
+    bg:SetPoint("TOPLEFT", tab, "TOPLEFT", -3 * tab:GetWidth() / 32, 11 * tab:GetHeight() / 32)
+    self.styled = "default"
+end
+
+-- Offset of region r's center from frame f's center, and its size.
+local function Rect(r, f)
+    local rx, ry = r:GetCenter()
+    local fx, fy = f:GetCenter()
+    if not (rx and ry and fx and fy) then return nil end
+    return rx - fx, ry - fy, r:GetWidth(), r:GetHeight()
+end
+
+-- Copies one texture's image (atlas or file, coords, color) onto dst.
+local function CopyImage(src, dst)
+    local atlas = src.GetAtlas and src:GetAtlas()
+    if atlas then
+        dst:SetAtlas(atlas)
+    else
+        dst:SetTexture(src:GetTexture())
+        if src.GetTexCoord then dst:SetTexCoord(src:GetTexCoord()) end
+    end
+    if src.GetVertexColor then dst:SetVertexColor(src:GetVertexColor()) end
+    if src.GetBlendMode and src:GetBlendMode() then dst:SetBlendMode(src:GetBlendMode()) end
+end
+
+local function Place(region, tab, dx, dy, w, h)
+    region:ClearAllPoints()
+    region:SetSize(w, h)
+    region:SetPoint("CENTER", tab, "CENTER", dx, dy)
+end
+
+-- The icon of another addon's tab: its normal texture, or its ARTWORK texture.
+local function IconOf(ref)
+    local normal = ref.GetNormalTexture and ref:GetNormalTexture()
+    if normal and normal:GetTexture() then return normal end
+    for _, r in ipairs({ ref:GetRegions() }) do
+        if r.GetObjectType and r:GetObjectType() == "Texture" and r:GetDrawLayer() == "ARTWORK" and r:IsShown() then return r end
     end
     return nil
 end
 
--- Lowest bottom of the tabs other addons put on the window's right edge, or nil.
-function ProfessionTab:LowestTab(host)
+-- Prototype pattern: our tab copies the frame, border and icon mask of the tab above it,
+-- so it looks like the other addons' tabs whatever addon drew them.
+function ProfessionTab:CopyStyle(tab, ref)
+    self.styled = "copied"  -- one try only: a failed copy must not stack textures
+    if self.defaultBg then self.defaultBg:Hide() end
+    local icon = IconOf(ref)
+    for _, r in ipairs({ ref:GetRegions() }) do
+        if r ~= icon and r.GetObjectType and r:GetObjectType() == "Texture" and r:IsShown() and (r:GetAtlas() or r:GetTexture()) then
+            local dx, dy, w, h = Rect(r, ref)
+            if dx then
+                local layer, sub = r:GetDrawLayer()
+                local t = tab:CreateTexture(nil, layer, nil, sub)
+                CopyImage(r, t)
+                Place(t, tab, dx, dy, w, h)
+            end
+        end
+    end
+    if icon then
+        local dx, dy, w, h = Rect(icon, ref)
+        if dx then Place(self.icon, tab, dx, dy, w, h) end
+        if icon.GetTexCoord then self.icon:SetTexCoord(icon:GetTexCoord()) end
+        for i = 1, (icon.GetNumMaskTextures and icon:GetNumMaskTextures() or 0) do
+            local m = icon:GetMaskTexture(i)
+            local mdx, mdy, mw, mh = Rect(m, ref)
+            if mdx then
+                local mask = tab:CreateMaskTexture()
+                local atlas = m.GetAtlas and m:GetAtlas()
+                if atlas then mask:SetAtlas(atlas) else mask:SetTexture(m:GetTexture(), "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE") end
+                Place(mask, tab, mdx, mdy, mw, mh)
+                self.icon:AddMaskTexture(mask)
+            end
+        end
+    end
+    local hl = ref.GetHighlightTexture and ref:GetHighlightTexture()
+    if hl and (hl:GetAtlas() or hl:GetTexture()) then
+        local mine = tab:GetHighlightTexture()
+        local dx, dy, w, h = Rect(hl, ref)
+        if mine and dx then
+            CopyImage(hl, mine)
+            Place(mine, tab, dx, dy, w, h)
+        end
+    end
+end
+
+-- Is f a tab of another addon on the window's right edge? Forbidden (protected Blizzard)
+-- frames can't even be asked whether they are shown: skip them.
+local function IsEdgeTab(f, right, top)
+    if type(f) ~= "table" or (f.IsForbidden and f:IsForbidden()) then return false end
+    if not (f.IsShown and f:IsShown() and f.GetLeft) then return false end
+    local left, bottom, width = f:GetLeft(), f:GetBottom(), f:GetWidth()
+    return (left and bottom and width and width <= 64 and left >= right - 8 and left <= right + EDGE and bottom <= top) and true or false
+end
+
+-- The tabs other addons put on the window's right edge, from top to bottom.
+function ProfessionTab:EdgeTabs(host)
     local right, top = host:GetRight(), host:GetTop()
-    if not right or not top then return nil end
-    local lowest
+    local tabs = {}
+    if not right or not top then return tabs end
     local function scan(...)
         for i = 1, select("#", ...) do
             local f = select(i, ...)
             if f ~= self.tab then
-                local ok, bottom = pcall(IsEdgeTab, f, right, top)
-                if ok and bottom then lowest = lowest and math.min(lowest, bottom) or bottom end
+                local ok, isTab = pcall(IsEdgeTab, f, right, top)
+                if ok and isTab then tabs[#tabs + 1] = f end
             end
         end
     end
     scan(host:GetChildren())
     scan(UIParent:GetChildren())
-    return lowest
+    table.sort(tabs, function(a, b) return a:GetTop() > b:GetTop() end)
+    return tabs
+end
+
+-- Spacing between the other tabs: the smallest gap between two neighbours, or GAP.
+local function Spacing(tabs)
+    local gap
+    for i = 2, #tabs do
+        local g = tabs[i - 1]:GetBottom() - tabs[i]:GetTop()
+        if g >= 0 and (not gap or g < gap) then gap = g end
+    end
+    return gap or GAP
 end
 
 function ProfessionTab:Place(host)
     local tab = self.tab or self:Create(host)
     if tab:GetParent() ~= host then tab:SetParent(host) end
     tab:ClearAllPoints()
-    local ok, lowest = pcall(self.LowestTab, self, host)
-    if not ok then lowest = nil end
-    if lowest then
-        tab:SetPoint("TOPLEFT", host, "TOPRIGHT", 0, lowest - host:GetTop() - GAP)
+    local ok, tabs = pcall(self.EdgeTabs, self, host)
+    local ref = ok and tabs[#tabs] or nil
+    if ref then
+        tab:SetSize(ref:GetWidth(), ref:GetHeight())
+        if self.styled ~= "copied" then pcall(self.CopyStyle, self, tab, ref) end
+        tab:SetPoint("TOPLEFT", host, "TOPRIGHT", ref:GetLeft() - host:GetRight(), ref:GetBottom() - host:GetTop() - Spacing(tabs))
     else
+        if not self.styled then self:DefaultStyle(tab) end
         tab:SetPoint("TOPLEFT", host, "TOPRIGHT", 0, -48)
     end
     tab:Show()

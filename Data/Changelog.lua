@@ -56,6 +56,11 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.3.4",
+        enUS = { "The tab on the profession window now has the size, look and spacing of the other addons' tabs above it." },
+        frFR = { "L'onglet sur la fenêtre de métier prend la taille, l'aspect et l'espacement des onglets des autres addons au-dessus." },
+    },
+    {
         version = "0.3.3",
         enUS = { "Fixed: the tab on the profession window did not show (error on protected frames)." },
         frFR = { "Corrigé : l'onglet sur la fenêtre de métier ne s'affichait pas (erreur sur des cadres protégés)." },

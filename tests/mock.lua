@@ -108,6 +108,7 @@ function Widget:CreateTexture(name) return NewWidget("Texture", self, name) end
 function Widget:CreateFontString(name) return NewWidget("FontString", self, name) end
 function Widget:GetFontString() self._fs = self._fs or NewWidget("FontString", self); return self._fs end
 function Widget:SetFocus() self._focus = true end
+function Widget:SetSize(w, h) self._w, self._h = w, h end
 function Widget:ClearFocus() self._focus = false end
 function Widget:HasFocus() return self._focus end
 function Widget:GetName() return nil end

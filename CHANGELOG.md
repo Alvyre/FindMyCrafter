@@ -1,3 +1,9 @@
+**v0.3.4**
+- Changed: the tab on the profession window copies the size, frame and spacing of the other addons' tabs above it (SkillUp Forever...), instead of a smaller tab with a wide gap.
+
+**FR**
+- Modifié : l'onglet sur la fenêtre de métier reprend la taille, le cadre et l'espacement des onglets des autres addons au-dessus (SkillUp Forever...), au lieu d'un onglet plus petit avec un grand écart.
+
 **v0.3.3**
 - Fixed: the tab on the profession window did not show. Looking for other addons' tabs touched protected Blizzard frames ("forbidden object" error); those frames are now skipped, and the tab shows even if that search fails.
 
