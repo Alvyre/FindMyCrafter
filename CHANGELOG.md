@@ -1,3 +1,9 @@
+**v0.3.3**
+- Fixed: the tab on the profession window did not show. Looking for other addons' tabs touched protected Blizzard frames ("forbidden object" error); those frames are now skipped, and the tab shows even if that search fails.
+
+**FR**
+- Corrigé : l'onglet sur la fenêtre de métier ne s'affichait pas. La recherche des onglets des autres addons touchait des cadres protégés de Blizzard (erreur « forbidden object ») ; ces cadres sont ignorés, et l'onglet s'affiche même si cette recherche échoue.
+
 **v0.3.2**
 - Fixed: at login, the What's new window opened on top of UsedIn's, at the same place, and their texts showed through each other. It now waits until UsedIn's window is closed, and its background is opaque.
 

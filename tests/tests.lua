@@ -608,6 +608,9 @@ check("UsedIn saved links read", fromSaved and fromSaved[333] ~= nil and fromSav
 -- 31. Tab on the profession window -------------------------------------------------------
 ProfessionsFrame = CreateFrame("Frame", nil, UIParent)
 CreateFrame("Button", nil, ProfessionsFrame)  -- another addon's tab
+local forbidden = CreateFrame("Frame", nil, UIParent)
+forbidden.IsForbidden = function() return true end
+forbidden.IsShown = function() error("calling 'IsShown' on bad self (forbidden)") end
 app.professionTab:Update()
 local ptab = app.professionTab.tab
 check("profession window gets our tab", ptab ~= nil and ptab:IsShown())

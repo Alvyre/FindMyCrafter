@@ -58,6 +58,18 @@ function ProfessionTab:Create(host)
     return tab
 end
 
+-- Is f a tab of another addon on the window's right edge? Forbidden (protected Blizzard)
+-- frames can't even be asked whether they are shown: skip them.
+local function IsEdgeTab(f, right, top)
+    if type(f) ~= "table" or (f.IsForbidden and f:IsForbidden()) then return nil end
+    if not (f.IsShown and f:IsShown() and f.GetLeft) then return nil end
+    local left, bottom, width = f:GetLeft(), f:GetBottom(), f:GetWidth()
+    if left and bottom and width and width <= 64 and left >= right - 8 and left <= right + EDGE and bottom <= top then
+        return bottom
+    end
+    return nil
+end
+
 -- Lowest bottom of the tabs other addons put on the window's right edge, or nil.
 function ProfessionTab:LowestTab(host)
     local right, top = host:GetRight(), host:GetTop()
@@ -66,12 +78,9 @@ function ProfessionTab:LowestTab(host)
     local function scan(...)
         for i = 1, select("#", ...) do
             local f = select(i, ...)
-            if f and f ~= self.tab and f.IsShown and f:IsShown() and f.GetLeft then
-                local left, bottom, width = f:GetLeft(), f:GetBottom(), f:GetWidth()
-                if left and bottom and width and width <= 64 and left >= right - 8 and left <= right + EDGE
-                    and bottom <= top then
-                    lowest = lowest and math.min(lowest, bottom) or bottom
-                end
+            if f ~= self.tab then
+                local ok, bottom = pcall(IsEdgeTab, f, right, top)
+                if ok and bottom then lowest = lowest and math.min(lowest, bottom) or bottom end
             end
         end
     end
@@ -84,7 +93,8 @@ function ProfessionTab:Place(host)
     local tab = self.tab or self:Create(host)
     if tab:GetParent() ~= host then tab:SetParent(host) end
     tab:ClearAllPoints()
-    local lowest = self:LowestTab(host)
+    local ok, lowest = pcall(self.LowestTab, self, host)
+    if not ok then lowest = nil end
     if lowest then
         tab:SetPoint("TOPLEFT", host, "TOPRIGHT", 0, lowest - host:GetTop() - GAP)
     else

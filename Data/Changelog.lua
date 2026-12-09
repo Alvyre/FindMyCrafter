@@ -56,6 +56,11 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.3.3",
+        enUS = { "Fixed: the tab on the profession window did not show (error on protected frames)." },
+        frFR = { "Corrigé : l'onglet sur la fenêtre de métier ne s'affichait pas (erreur sur des cadres protégés)." },
+    },
+    {
         version = "0.3.2",
         enUS = { "Fixed: the Welcome and What's new window no longer opens on top of UsedIn's at login. It waits until UsedIn's is closed, and its background is opaque." },
         frFR = { "Corrigé : la fenêtre Bienvenue et Quoi de neuf ne s'ouvre plus par-dessus celle d'UsedIn à la connexion. Elle attend que celle d'UsedIn soit fermée, et son fond est opaque." },
