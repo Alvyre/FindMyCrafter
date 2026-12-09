@@ -234,9 +234,12 @@ function NS.Bootstrap()
     app.watch = NS.WatchService.New({ bus = app.bus, settings = app.settings, watchList = app.watchList,
         directory = app.directory, identity = app.identity, contacts = app.contacts, reports = app.reports,
         toast = app.toast })
-    app.tradeRelay = NS.TradeRelayService.New({ bus = app.bus, settings = app.settings, identity = app.identity,
+    app.linkRelay = NS.LinkRelayService.New({ bus = app.bus, settings = app.settings, identity = app.identity,
         codec = app.codec, broadcaster = app.broadcaster, catalog = app.catalog, contacts = app.contacts,
         reports = app.reports })
+    app.tradeRelay = NS.TradeRelayService.New({ bus = app.bus, settings = app.settings, identity = app.identity,
+        codec = app.codec, broadcaster = app.broadcaster, catalog = app.catalog, contacts = app.contacts,
+        reports = app.reports, linkRelay = app.linkRelay })
     app.demo = NS.DemoService.New(app.bus, app.directory, app.requester)
     app.autocomplete = NS.AutocompleteIndex.New({ bus = app.bus, characters = app.characters,
         directory = app.directory, watchList = app.watchList })
@@ -249,6 +252,7 @@ function NS.Bootstrap()
     app.dispatcher:Register("G", NS.ReagentsHandler.New(app.requester))
     app.dispatcher:Register("N", NS.PeersHandler.New(app.presence))
     app.dispatcher:Register("T", app.tradeRelay)
+    app.dispatcher:Register("K", app.linkRelay)
     app.dispatcher:Register("C", NS.CooldownsHandler.New(app.directory))
     app.dispatcher:Register("L", NS.TradeLinkHandler.New(app.directory, app.catalog))
     for _, kind in ipairs({ "S", "U", "D" }) do app.dispatcher:Register(kind, app.reports) end

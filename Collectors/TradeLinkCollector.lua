@@ -39,6 +39,7 @@ function TradeLinkCollector:Owner(guid, sender)
 end
 
 -- gameChannel: the link was pasted in a game channel (Trade, General): it may be relayed.
+-- Links from any chat but whispers are shared with the other addon users (LinkRelayService).
 function TradeLinkCollector:OnChat(event, text, sender, guid, gameChannel)
     if not self:CanReadChat() or NS.IsSecret(text) then return end
     for _, link in ipairs(self.linkParser:TradeLinks(text)) do
@@ -57,6 +58,7 @@ function TradeLinkCollector:OnChat(event, text, sender, guid, gameChannel)
                     professions = { [skillLineID] = { level = 0 } },
                     tradeLinks = link.link and { [skillLineID] = link.link } or nil,
                     relayable = gameChannel or nil,
+                    shareLink = event ~= "CHAT_MSG_WHISPER" or nil,
                 })
             end
         end

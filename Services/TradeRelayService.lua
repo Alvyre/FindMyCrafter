@@ -27,7 +27,7 @@ local MAX_BATCH = 8
 local MAX_IDS = 4
 local SENDER_GAP = 30
 
--- deps: { bus, settings, identity, codec, broadcaster, catalog, contacts, reports }
+-- deps: { bus, settings, identity, codec, broadcaster, catalog, contacts, reports, linkRelay }
 function TradeRelayService:Init(deps)
     for k, v in pairs(deps) do self[k] = v end
     self.pending, self.order, self.recent, self.heard = {}, {}, {}, {}
@@ -61,6 +61,8 @@ end
 -- A crafter seen by one of our own collectors in Trade or General.
 function TradeRelayService:OnObserved(obs)
     if not obs.relayable or not self:IsEnabled() or type(obs.key) ~= "string" then return end
+    -- LinkRelayService sends link crafters, with their link.
+    if (obs.shareLink and obs.tradeLinks) or (self.linkRelay and self.linkRelay:Knows(obs.key)) then return end
     if self.pending[obs.key] or self:IsRecent(obs.key, GetTime()) or self:IsIgnored(obs.key) then return end
     local catalog = self.catalog
     local professions = FirstIds(obs.professions, function(id) return catalog:IsKnown(id) and not catalog:IsGathering(id) end)

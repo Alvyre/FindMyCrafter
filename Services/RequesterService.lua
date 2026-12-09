@@ -72,6 +72,10 @@ function RequesterService:AddKnownCrafters()
             key = row.key, name = e.name, classFile = e.classFile, languages = e.languages,
             source = e.source, skillLineID = skillLineID ~= 0 and skillLineID or nil,
             level = p and p.level, recipes = {}, answered = false, lastSeen = e.lastSeen,
+            tradeLinks = e.tradeLinks,
+            -- Profession unknown (UsedIn profiles list recipes without it): the row shows
+            -- all the crafter's professions, so their links can still be opened.
+            professions = skillLineID == 0 and e.professions or nil,
         }
     end
 end
@@ -99,6 +103,7 @@ function RequesterService:OnReply(msg, context)
     end
     local entry = self.directory:Get(context.sender)
     result.classFile = entry and entry.classFile or result.classFile
+    result.tradeLinks = entry and entry.tradeLinks or result.tradeLinks
     self.bus:Publish(NS.Events.CRAFTER_OBSERVED, {
         key = context.sender, name = context.name, source = "addon", languages = msg.languages, faction = msg.faction,
         professions = { [msg.skillLineID] = { level = msg.level } },

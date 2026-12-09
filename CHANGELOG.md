@@ -1,3 +1,11 @@
+**v0.3.7**
+- New: when FindMyCrafter reads a profession link in chat (any channel but whispers), it sends it within a few seconds to the other addon users. They add the crafter with the clickable link, or add the link to the crafter they already know. Each link goes out once per 30 minutes for all users together, and a shared link is never shared again. Same option as the Trade relay.
+- Fixed: in the Search tab, UsedIn crafters lost their clickable profession links. When UsedIn gives a recipe without its profession, the row now lists all the crafter's professions.
+
+**FR**
+- Nouveau : quand FindMyCrafter lit un lien de métier dans le chat (tous les canaux sauf les chuchotements), il l'envoie en quelques secondes aux autres utilisateurs de l'addon. Ils ajoutent l'artisan avec le lien cliquable, ou ajoutent le lien à l'artisan qu'ils connaissent déjà. Chaque lien part une fois par 30 minutes pour tous les utilisateurs, et un lien reçu n'est jamais renvoyé. Même option que le relais du Commerce.
+- Corrigé : dans l'onglet Recherche, les artisans UsedIn perdaient leurs liens de métier cliquables. Quand UsedIn donne une recette sans son métier, la ligne affiche tous les métiers de l'artisan.
+
 **v0.3.6**
 - New: /fmc usedin lists the UsedIn profiles (saved or received this session), with the professions that have a clickable link and the profile's age. It also shows your own UsedIn version.
 

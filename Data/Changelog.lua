@@ -56,6 +56,13 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.3.7",
+        enUS = { "A profession link pasted in chat now goes at once to the other FindMyCrafter users, who add the crafter with the clickable link.",
+            "Search results keep the clickable profession links of UsedIn crafters." },
+        frFR = { "Un lien de métier collé dans le chat part tout de suite vers les autres utilisateurs de FindMyCrafter, qui ajoutent l'artisan avec le lien cliquable.",
+            "Les résultats de recherche gardent les liens de métier cliquables des artisans UsedIn." },
+    },
+    {
         version = "0.3.6",
         enUS = { "New command /fmc usedin: lists the UsedIn profiles and which professions have a clickable link." },
         frFR = { "Nouvelle commande /fmc usedin : liste les profils UsedIn et les métiers qui ont un lien cliquable." },

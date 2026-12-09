@@ -24,6 +24,7 @@
 --   L;1;skillLineID;trade:guid:spell:skill;label           our profession link (broadcast)
 --   C;1;recipe:item:minutes,...                            recipe cooldowns, 0 = ready (broadcast)
 --   T;1;zone;faction;name:class:prof.prof:item.item[:lang],...  Trade ads relayed (broadcast)
+--   K;1;zone;faction;name;class;lang;skillLineID;trade:...;label  profession link seen in chat (broadcast)
 -- faction: A, H or N (unknown).
 -- Without channel delivery, A, Q and B travel by whisper and guild instead (Broadcaster).
 
@@ -394,13 +395,37 @@ SCHEMAS.T = {
     end,
 }
 
+-- A crafter's profession link that one of our users saw in chat, passed on at once.
+SCHEMAS.K = {
+    encode = function(msg)
+        local class = type(msg.classFile) == "string" and msg.classFile:match("^%u+$") or ""
+        local language = type(msg.language) == "string" and msg.language:match("^%l%l%u%u$") or ""
+        return { CleanText(msg.zone, MAX_ZONE), Faction(msg.faction), CleanName(msg.name) or "", class, language,
+            Base36.Encode(msg.skillLineID), msg.data, CleanText(msg.label, 40) }, nil
+    end,
+    decode = function(fields)
+        local name = CleanName(fields[3])
+        local class = fields[4] or ""
+        local skillLineID = Base36.Decode(fields[6])
+        local data = fields[7]
+        local label = CleanText(fields[8], 40)
+        if not name or not skillLineID or #class > 20 or not class:match("^%u*$") or type(data) ~= "string"
+            or #data > 120 or not data:match("^trade:[%w%-:]+$") or label == "" then
+            return nil
+        end
+        return { zone = CleanText(fields[1], MAX_ZONE), faction = Faction(fields[2]), name = name,
+            classFile = class ~= "" and class or nil, language = (fields[5] or ""):match("^%l%l%u%u$"),
+            skillLineID = skillLineID, data = data, label = label }
+    end,
+}
+
 SCHEMAS.B = {
     encode = function() return {}, nil end,
     decode = function() return {} end,
 }
 
 -- Number of header fields per type (the item list, when there is one, comes after).
-local HEADER_SIZE = { A = 5, Q = 4, R = 5, G = 2, N = 0, S = 0, U = 1, D = 1, B = 0, P = 1, T = 2, C = 0, L = 3 }
+local HEADER_SIZE = { A = 5, Q = 4, R = 5, G = 2, N = 0, S = 0, U = 1, D = 1, B = 0, P = 1, T = 2, C = 0, L = 3, K = 8 }
 local HAS_ITEMS = { A = true, R = true, G = true, N = true, S = true, T = true, C = true }
 
 -- Encoding --------------------------------------------------------------------------

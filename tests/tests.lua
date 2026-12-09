@@ -432,14 +432,39 @@ SetItemRef = function(link, text, button) opened = link end
 ns.Widgets.OpenTradeLink(vm.links[1].link)
 check("click on the profession opens the link", opened == data, opened)
 
+Advance(10)
+local shared = SentOf(nil, "K")
+local km = shared[1] and codec:Decode(shared[1].text)
+check("profession link shared at once with other addon users", km and km.name == "Annastasia" and km.skillLineID == 333 and km.data == data and km.label == "Enchantement", shared[1] and shared[1].text)
 Advance(130)
-local relayed = SentOf(nil, "T")
-local tm = relayed[1] and codec:Decode(relayed[1].text)
-check("Trade ad relayed to other addon users", tm and tm.crafters[1].name == "Annastasia" and tm.crafters[1].professions[1] == 333)
+check("link crafter not sent again in a Trade batch", #SentOf(nil, "T") == 0)
 SENT = {}
+FireEvent("CHAT_MSG_CHANNEL", string.format("Toujours dispo |cffffd000|H%s|h[Enchantement]|h|r", data), "Annastasia", "", "2. Commerce", "", "", 2, 2, "Commerce", 0, 0, "")
 FireEvent("CHAT_MSG_CHANNEL", "Enchanteur dispo, vos compos", "Annastasia", "", "2. Commerce", "", "", 2, 2, "Commerce", 0, 0, "")
 Advance(130)
-check("same crafter not relayed again within 30 min", #SentOf(nil, "T") == 0)
+check("same crafter not shared again within 30 min", #SentOf(nil, "K") == 0 and #SentOf(nil, "T") == 0)
+
+local kData = "trade:Player-1-00CD:7411:197"
+local kText = codec:Encode({ type = "K", zone = "Hurlevent", faction = "A", name = "Couturiere", classFile = "MAGE",
+    language = "frFR", skillLineID = 197, data = kData, label = "Couture" })[1]
+SENT = {}
+FireEvent("CHAT_MSG_CHANNEL", string.format("Couture |cffffd000|H%s|h[Couture]|h|r", kData), "Couturiere", "", "2. Commerce", "", "", 2, 2, "Commerce", 0, 0, "")
+Receive(kText, "WHISPER", "Sharer")
+local couturiere = dir:Get("Couturiere")
+check("shared link adds the crafter, clickable", couturiere and couturiere.source == "tradeLink" and couturiere.tradeLinks
+    and couturiere.tradeLinks[197] == string.format("|cffffd000|H%s|h[Couture]|h|r", kData) and couturiere.languages and couturiere.languages[1] == "frFR")
+Advance(10)
+check("a link heard from another user cancels our own send", #SentOf(nil, "K") == 0)
+Advance(130)
+check("a shared link is never shared again", #SentOf(nil, "K") == 0 and #SentOf(nil, "T") == 0)
+FireEvent("CHAT_MSG_WHISPER", string.format("|cffffd000|H%s|h[Couture]|h|r", "trade:Player-1-00EF:7411:197"), "Secret", "", "", "", "", 0, 0, "", 0, 0, "")
+Advance(10)
+check("links from whispers are not shared", #SentOf(nil, "K") == 0)
+Receive(codec:Encode({ type = "K", zone = "", faction = "A", name = "Forgeron", skillLineID = 164,
+    data = "trade:Player-1-00DD:2018:164", label = "Forge" })[1], "CHANNEL", "Sharer3")
+local forgeron = dir:Get("Forgeron")
+check("a crafter only another user saw is added with its link", forgeron and forgeron.source == "tradeLink"
+    and forgeron.tradeLinks and forgeron.tradeLinks[164] ~= nil and forgeron.professions[164] ~= nil)
 
 local relayText = codec:Encode({ type = "T", zone = "Orgrimmar", faction = "A",
     crafters = { { name = "Farmer", classFile = "DRUID", professions = { 171, 182 }, items = { 13446 } } } })[1]
@@ -595,6 +620,7 @@ app.demo:Toggle()
 
 -- 30. Profession links shared by UsedIn ---------------------------------------------------
 FireEvent("CHAT_MSG_ADDON", "UsedIn", "H;7;1;MAGE;Alliance;" .. B.Encode(197) .. ":" .. B.Encode(250) .. ";Linker", "GUILD", "Linker")
+FireEvent("CHAT_MSG_ADDON", "UsedIn", "R;7;" .. B.Encode(18560), "GUILD", "Linker")
 FireEvent("CHAT_MSG_ADDON", "UsedIn", "L;7;" .. B.Encode(197) .. ";trade:Player-1-00FF:3908:197;Couture", "GUILD", "Linker")
 FireEvent("CHAT_MSG_ADDON", "UsedIn", "L;7;" .. B.Encode(197) .. ";trade:x|Hitem:1;Couture", "GUILD", "Linker")
 FireEvent("CHAT_MSG_ADDON", "UsedIn", "E;7", "GUILD", "Linker")
@@ -604,6 +630,13 @@ local bridge
 for _, c in ipairs(app.registry:All()) do if c.key == "usedIn" then bridge = c end end
 local fromSaved = bridge:LinksFrom({ [333] = { d = "trade:Player-1-00AA:7411:333", l = "Enchantement" }, [197] = { d = "bad|", l = "x" } })
 check("UsedIn saved links read", fromSaved and fromSaved[333] ~= nil and fromSaved[197] == nil)
+Advance(10)
+app.requester:Ask({ kind = "spell", value = 18560 })
+local linkerResult
+for _, r in ipairs(app.requester:Results()) do if r.key == "Linker" then linkerResult = r end end
+local linkerVm = linkerResult and app.formatter:Format(linkerResult, "x")
+check("search result of a UsedIn profile keeps its profession link", linkerVm and #linkerVm.links == 1
+    and linkerVm.links[1].link == linker.tradeLinks[197], linkerVm and #linkerVm.links)
 local usedInReport
 for _, r in ipairs(app.usedInBridge:LinkReport()) do if r.name == "Linker" then usedInReport = r end end
 check("/fmc usedin lists the links of a live profile", usedInReport and usedInReport.links[1] == 197 and usedInReport.age == nil, usedInReport and #usedInReport.links)
