@@ -624,5 +624,18 @@ FireEvent("TRADE_SKILL_CLOSE")
 check("tab hidden with the window", not ptab:IsShown())
 ProfessionsFrame = nil
 
+-- 32. Welcome window waits for UsedIn's ---------------------------------------------------
+UsedInWelcomeFrame = CreateFrame("Frame", nil, UIParent)
+UsedInWelcomeFrame:Show()
+FindMyCrafterDB.seenVersion = "0.2.0"
+if app.welcome.frame then app.welcome.frame:Hide() end
+app.welcome:ShowWhenFree()
+check("what's new waits while UsedIn's window is open", not (app.welcome.frame and app.welcome.frame:IsShown()) and FindMyCrafterDB.seenVersion == "0.2.0")
+UsedInWelcomeFrame:Hide()
+UsedInWelcomeFrame:RunScript("OnHide")
+Advance(1)
+check("what's new shows once UsedIn's window closes", app.welcome.frame and app.welcome.frame:IsShown() and FindMyCrafterDB.seenVersion == ns.VERSION)
+UsedInWelcomeFrame = nil
+
 table.insert(results, string.format("%d failed", failed))
 return table.concat(results, "\n") .. "\n"

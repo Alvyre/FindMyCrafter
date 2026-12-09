@@ -1,3 +1,9 @@
+**v0.3.2**
+- Fixed: at login, the What's new window opened on top of UsedIn's, at the same place, and their texts showed through each other. It now waits until UsedIn's window is closed, and its background is opaque.
+
+**FR**
+- Corrigé : à la connexion, la fenêtre Quoi de neuf s'ouvrait par-dessus celle d'UsedIn, au même endroit, et leurs textes se mélangeaient. Elle attend maintenant que la fenêtre d'UsedIn soit fermée, et son fond est opaque.
+
 **v0.3.1**
 - New: FindMyCrafter tab on the right edge of the profession window, placed below the tabs of other addons such as SkillUp Forever. A click opens FindMyCrafter next to the profession window, a second click closes it. Option "Tab on the profession window" in Display, on by default.
 

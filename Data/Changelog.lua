@@ -56,6 +56,11 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.3.2",
+        enUS = { "Fixed: the Welcome and What's new window no longer opens on top of UsedIn's at login. It waits until UsedIn's is closed, and its background is opaque." },
+        frFR = { "Corrigé : la fenêtre Bienvenue et Quoi de neuf ne s'ouvre plus par-dessus celle d'UsedIn à la connexion. Elle attend que celle d'UsedIn soit fermée, et son fond est opaque." },
+    },
+    {
         version = "0.3.1",
         enUS = { "FindMyCrafter tab on the right edge of the profession window, below the tabs of other addons: it opens the window next to it. Option in Display." },
         frFR = { "Onglet FindMyCrafter sur le bord droit de la fenêtre de métier, sous les onglets des autres addons : il ouvre la fenêtre à côté. Option dans Affichage." },

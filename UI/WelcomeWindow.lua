@@ -57,6 +57,13 @@ function WelcomeWindow:Create()
     f:SetScript("OnDragStop", f.StopMovingOrSizing)
     f:SetClampedToScreen(true)
     tinsert(UISpecialFrames, "FindMyCrafterWelcomeFrame")   -- Escape closes it
+    f:SetToplevel(true)
+    -- Opaque body: another addon's window of the same kind (UsedIn's What's new opens at
+    -- login too) must not show through.
+    local bg = f:CreateTexture(nil, "BACKGROUND", nil, -7)
+    bg:SetColorTexture(0.04, 0.04, 0.05, 1)
+    bg:SetPoint("TOPLEFT", f, "TOPLEFT", 4, -24)
+    bg:SetPoint("BOTTOMRIGHT", f, "BOTTOMRIGHT", -4, 4)
 
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     f.title:SetPoint("TOP", 0, -5)
@@ -135,6 +142,34 @@ function WelcomeWindow:ShowForVersion()
     return WelcomeWindow.NEWS
 end
 
+-- Windows of other addons that open at login in the same place: ours waits for them.
+local OTHER_WINDOWS = { "UsedInWelcomeFrame" }
+
+-- The first other welcome window still open, or nil.
+local function OtherWindowOpen()
+    for _, name in ipairs(OTHER_WINDOWS) do
+        local f = _G[name]
+        if f and f.IsShown and f:IsShown() then return f end
+    end
+    return nil
+end
+
+-- Shows ours now, or once the other addon's window is closed (never both stacked).
+function WelcomeWindow:ShowWhenFree()
+    local other = OtherWindowOpen()
+    if not other then
+        NS.SafeCall(self.ShowForVersion, self)
+        return
+    end
+    if self.waiting then return end
+    self.waiting = true
+    other:HookScript("OnHide", function()
+        if not self.waiting then return end
+        self.waiting = false
+        C_Timer.After(0.2, function() self:ShowWhenFree() end)
+    end)
+end
+
 function WelcomeWindow:PLAYER_LOGIN()
-    C_Timer.After(LOGIN_DELAY, function() NS.SafeCall(self.ShowForVersion, self) end)
+    C_Timer.After(LOGIN_DELAY, function() self:ShowWhenFree() end)
 end
