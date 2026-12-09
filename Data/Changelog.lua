@@ -56,6 +56,11 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.3.5",
+        enUS = { "The profession window tab shows as soon as the window opens, and goes above SkillUp Forever's \"?\" tab." },
+        frFR = { "L'onglet de la fenêtre de métier s'affiche dès l'ouverture de la fenêtre, et se place au-dessus de l'onglet « ? » de SkillUp Forever." },
+    },
+    {
         version = "0.3.4",
         enUS = { "The tab on the profession window now has the size, look and spacing of the other addons' tabs above it." },
         frFR = { "L'onglet sur la fenêtre de métier prend la taille, l'aspect et l'espacement des onglets des autres addons au-dessus." },

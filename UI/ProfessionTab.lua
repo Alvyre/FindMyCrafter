@@ -184,16 +184,27 @@ local function Spacing(tabs)
     return gap or GAP
 end
 
+-- The tab ours goes under: the last one before a hole wide enough for our tab (SkillUp
+-- Forever leaves one above its "?" tab), else the lowest one.
+local function Anchor(tabs, gap)
+    for i = 2, #tabs do
+        local above = tabs[i - 1]
+        if above:GetBottom() - tabs[i]:GetTop() >= above:GetHeight() + 2 * gap then return above end
+    end
+    return tabs[#tabs]
+end
+
 function ProfessionTab:Place(host)
     local tab = self.tab or self:Create(host)
     if tab:GetParent() ~= host then tab:SetParent(host) end
     tab:ClearAllPoints()
     local ok, tabs = pcall(self.EdgeTabs, self, host)
-    local ref = ok and tabs[#tabs] or nil
+    local gap = ok and Spacing(tabs) or GAP
+    local ref = ok and #tabs > 0 and Anchor(tabs, gap) or nil
     if ref then
         tab:SetSize(ref:GetWidth(), ref:GetHeight())
         if self.styled ~= "copied" then pcall(self.CopyStyle, self, tab, ref) end
-        tab:SetPoint("TOPLEFT", host, "TOPRIGHT", ref:GetLeft() - host:GetRight(), ref:GetBottom() - host:GetTop() - Spacing(tabs))
+        tab:SetPoint("TOPLEFT", host, "TOPRIGHT", ref:GetLeft() - host:GetRight(), ref:GetBottom() - host:GetTop() - gap)
     else
         if not self.styled then self:DefaultStyle(tab) end
         tab:SetPoint("TOPLEFT", host, "TOPRIGHT", 0, -48)
@@ -211,9 +222,34 @@ function ProfessionTab:Update()
     NS.SafeCall(self.Place, self, host)
 end
 
--- Other addons add their tabs when the window opens: place ours a moment later.
+-- Shows the tab as soon as the window opens, then places it again once other addons
+-- have added their own tabs.
+function ProfessionTab:Refresh()
+    self:Update()
+    C_Timer.After(0.2, function() self:Update() end)
+    C_Timer.After(1, function() self:Update() end)
+end
+
+-- Hooks OnShow of the profession window (Blizzard loads it on demand), which comes
+-- before TRADE_SKILL_SHOW.
+function ProfessionTab:HookHosts()
+    self.hooked = self.hooked or {}
+    for _, name in ipairs(FRAME_NAMES) do
+        local frame = _G[name]
+        if frame and frame.HookScript and not self.hooked[name] then
+            self.hooked[name] = true
+            frame:HookScript("OnShow", function() self:Refresh() end)
+        end
+    end
+end
+
+function ProfessionTab:ADDON_LOADED()
+    self:HookHosts()
+end
+
 function ProfessionTab:TRADE_SKILL_SHOW()
-    C_Timer.After(0.3, function() self:Update() end)
+    self:HookHosts()
+    self:Refresh()
 end
 
 function ProfessionTab:TRADE_SKILL_CLOSE()

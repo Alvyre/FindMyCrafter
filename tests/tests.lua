@@ -624,6 +624,18 @@ app.professionTab:Update()
 local ptab = app.professionTab.tab
 check("profession window gets our tab", ptab ~= nil and ptab:IsShown())
 check("our tab takes the other tabs' size", ptab._w == 46 and ptab._h == 46, tostring(ptab._w))
+local helpTab = CreateFrame("Button", nil, ProfessionsFrame)  -- SkillUp's "?" tab, after a hole
+helpTab.GetWidth = function() return 46 end
+helpTab.GetHeight = function() return 46 end
+helpTab.GetTop = function() return -120 end
+helpTab.GetBottom = function() return -166 end
+local anchorY
+local realSetPoint = ptab.SetPoint
+ptab.SetPoint = function(_, _, _, _, _, y) anchorY = y end
+app.professionTab:Update()
+check("our tab goes in the hole above the help tab", anchorY and anchorY <= -56 and anchorY >= -120 + 46, tostring(anchorY))
+ptab.SetPoint = realSetPoint
+helpTab:Hide()
 ptab:RunScript("OnClick")
 check("tab opens the window docked", app.mainWindow.frame:IsShown() and app.mainWindow.docked == ProfessionsFrame)
 ptab:RunScript("OnClick")

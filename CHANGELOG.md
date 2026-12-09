@@ -1,3 +1,11 @@
+**v0.3.5**
+- Changed: the tab on the profession window shows as soon as the window opens, instead of one or two seconds later.
+- Changed: the tab goes in the space above SkillUp Forever's "?" tab, right after the profession tabs.
+
+**FR**
+- Modifié : l'onglet sur la fenêtre de métier s'affiche dès l'ouverture de la fenêtre, et non une ou deux secondes après.
+- Modifié : l'onglet se place dans l'espace au-dessus de l'onglet « ? » de SkillUp Forever, juste après les onglets de métier.
+
 **v0.3.4**
 - Changed: the tab on the profession window copies the size, frame and spacing of the other addons' tabs above it (SkillUp Forever...), instead of a smaller tab with a wide gap.
 
