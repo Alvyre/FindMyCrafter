@@ -94,7 +94,7 @@ function UsedInBridgeCollector:ReadSaved()
                 self:Observe({
                     key = key, name = name, classFile = self.identity:CleanClass(p.class),
                     professions = self:ProfessionsFrom(p.profs), knownItems = knownItems, knownSpells = knownSpells,
-                    tradeLinks = self:LinksFrom(p.links),
+                    tradeLinks = self:LinksFrom(p.links), seenAt = tonumber(p.time),
                 })
             end
         end

@@ -133,7 +133,9 @@ function DirectoryRepository:Observe(obs)
     local now = self.clock()
     local outranked = e.source and Trust(e.source) > trust and not e.optedOut
     e.name = obs.name or e.name
-    e.lastSeen = now
+    -- seenAt: when a saved source (UsedIn) last saw the crafter, not when we read it.
+    local seenAt = tonumber(obs.seenAt)
+    e.lastSeen = seenAt and math.max(e.lastSeen or 0, math.min(seenAt, now)) or now
     if obs.zone and obs.zone ~= "" then e.zone = obs.zone end
     if obs.classFile then e.classFile = obs.classFile end
     if obs.faction and obs.faction ~= "N" then e.faction = obs.faction end

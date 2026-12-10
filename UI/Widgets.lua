@@ -80,11 +80,28 @@ function Widgets.Whisper(target, text)
     if box and box.Insert then box:Insert(text) end
 end
 
--- Opens a profession link the way a click in the chat does (its recipe list).
+local PROFESSION_FRAMES = { "ProfessionsFrame", "TradeSkillFrame" }
+
+local function ProfessionWindowShown()
+    for _, name in ipairs(PROFESSION_FRAMES) do
+        local f = _G[name]
+        if f and f.IsShown and f:IsShown() then return true end
+    end
+    return false
+end
+
+-- Opens a profession link the way a click in the chat does (its recipe list). The game
+-- opens it only while the crafter is online: when no window shows, say so.
 function Widgets.OpenTradeLink(link)
     local data = NS.LinkParser.LinkData(link)
     if not data or not SetItemRef then return false end
-    return pcall(SetItemRef, data, link, "LeftButton", DEFAULT_CHAT_FRAME)
+    local ok = pcall(SetItemRef, data, link, "LeftButton", DEFAULT_CHAT_FRAME)
+    if ok and C_Timer then
+        C_Timer.After(1.5, function()
+            if not ProfessionWindowShown() then NS.Print(L.PROFESSION_LINK_OFFLINE) end
+        end)
+    end
+    return ok
 end
 
 -- Context menu: one shared frame with a button per entry, closed by a click elsewhere.

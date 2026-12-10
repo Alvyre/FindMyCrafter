@@ -1,3 +1,11 @@
+**v0.3.8**
+- Fixed: UsedIn crafters showed "seen 2 min ago" right after login. The Seen column now gives the time UsedIn saved their profile.
+- New: the game opens a profession link only while its crafter is online. When a click opens no recipe window, a chat line says so.
+
+**FR**
+- Corrigé : les artisans UsedIn affichaient « vu il y a 2 min » juste après la connexion. La colonne Vu donne maintenant l'heure où UsedIn a enregistré leur profil.
+- Nouveau : le jeu n'ouvre un lien de métier que si l'artisan est connecté. Quand un clic n'ouvre aucune fenêtre de recettes, une ligne dans le chat le dit.
+
 **v0.3.7**
 - New: when FindMyCrafter reads a profession link in chat (any channel but whispers), it sends it within a few seconds to the other addon users. They add the crafter with the clickable link, or add the link to the crafter they already know. Each link goes out once per 30 minutes for all users together, and a shared link is never shared again. Same option as the Trade relay.
 - Fixed: in the Search tab, UsedIn crafters lost their clickable profession links. When UsedIn gives a recipe without its profession, the row now lists all the crafter's professions.

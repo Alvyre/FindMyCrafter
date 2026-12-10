@@ -431,6 +431,14 @@ local opened
 SetItemRef = function(link, text, button) opened = link end
 ns.Widgets.OpenTradeLink(vm.links[1].link)
 check("click on the profession opens the link", opened == data, opened)
+local hints = {}
+local printBefore = print
+print = function(text) hints[#hints + 1] = tostring(text) end
+Advance(2)
+print = printBefore
+check("no recipe window: the player learns the crafter must be online", table.concat(hints, " "):find(ns.L.PROFESSION_LINK_OFFLINE, 1, true) ~= nil)
+dir:Observe({ key = "Sleeper", name = "Sleeper", source = "usedIn", seenAt = time() - 7200, professions = { [165] = { level = 150 } } })
+check("a saved UsedIn profile keeps its own last-seen time", math.abs(dir:Get("Sleeper").lastSeen - (time() - 7200)) <= 5, dir:Get("Sleeper").lastSeen)
 
 Advance(10)
 local shared = SentOf(nil, "K")

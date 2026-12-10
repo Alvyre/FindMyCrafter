@@ -56,6 +56,13 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.3.8",
+        enUS = { "UsedIn crafters show when UsedIn last saw them, not when you logged in.",
+            "Clicking a profession link of an offline crafter now tells you why nothing opens." },
+        frFR = { "Les artisans UsedIn affichent quand UsedIn les a vus pour la dernière fois, et non l'heure de ta connexion.",
+            "Un clic sur le lien de métier d'un artisan déconnecté explique maintenant pourquoi rien ne s'ouvre." },
+    },
+    {
         version = "0.3.7",
         enUS = { "A profession link pasted in chat now goes at once to the other FindMyCrafter users, who add the crafter with the clickable link.",
             "Search results keep the clickable profession links of UsedIn crafters." },
