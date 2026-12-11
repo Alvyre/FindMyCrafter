@@ -78,7 +78,7 @@ Replies always come by whisper. Nothing is sent inside an instance or during a m
 - `/fmc probe` then `/fmc echo` show the delivery mode and the number of players on the hidden channel.
 - Guild professions depend on `GetGuildTradeSkillInfo`, not confirmed on Forever.
 - UsedIn crafters are clickable only when the crafter runs UsedIn 0.3.9 or later and has opened each profession window once since updating.
-- Profession links of characters that come from another server (a different number in their character id, shown by `/fmc links Name`) can't be opened: the game refuses them, even in a group with the crafter. FindMyCrafter shows these professions without the link and says why in the tooltip.
+- The game opens a profession link only when the crafter is online and on your layer. If nothing opens, group with the crafter and change zone so you share a layer, then click again. When a click opens nothing, FindMyCrafter says so and tries again every 20 s for 5 min.
 
 ## Development
 

@@ -1,8 +1,8 @@
 **v0.3.11**
-- Changed: on WoW Forever, the game opens a profession link only when the crafter's character id carries your own server id. Tested in game: a guildmate with another server id never opens, even grouped. These links are no longer shown in link color or clickable, and the crafter's tooltip explains why.
+- Changed: the game opens a profession link only when the crafter is online and on your layer. When a click opens nothing, FindMyCrafter says so and tries again every 20 s for 5 min; the recipes open as soon as you share the crafter's layer. Grouping with the crafter, then changing zone, puts you on their layer.
 
 **FR**
-- Modifié : sur WoW Forever, le jeu n'ouvre un lien de métier que si l'identifiant du personnage porte le même numéro de serveur que le tien. Testé en jeu : un membre de guilde avec un autre numéro ne s'ouvre jamais, même en groupe. Ces liens ne sont plus en couleur de lien ni cliquables, et l'infobulle de l'artisan explique pourquoi.
+- Modifié : le jeu n'ouvre un lien de métier que si l'artisan est connecté et sur ton layer. Quand un clic n'ouvre rien, FindMyCrafter le dit et réessaie toutes les 20 s pendant 5 min ; les recettes s'ouvrent dès que tu partages le layer de l'artisan. Te grouper avec lui, puis changer de zone, te met sur son layer.
 
 **v0.3.10**
 - /fmc links also prints your server id and, for each link, the player the game finds behind its GUID.

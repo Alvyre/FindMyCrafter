@@ -97,22 +97,13 @@ local function CooldownText(minutes)
     return string.format(L.COOLDOWN_HOURS, math.ceil(minutes / 60))
 end
 
--- Links the game can open, and whether some were left out (other server id).
-local function OpenableLinks(tradeLinks)
-    local out, skipped = {}, false
-    for id, link in pairs(tradeLinks or {}) do
-        if NS.LinkParser.IsOpenable(link) then out[id] = link else skipped = true end
-    end
-    return out, skipped
-end
-
 -- c: { key, name, classFile, languages, source, lastSeen, professions or skillLineID + level,
 --      recipes = { { recipeID, itemID, cooldownMinutes } }, note, alt, reagents, demo,
 --      tradeLinks = { [skillLineID] = profession link } }
 -- whisperText: text typed in the whisper box when the row's button is pressed.
 function CrafterRowFormatter:Format(c, whisperText)
     local profession, ids
-    local tradeLinks, foreignLinks = OpenableLinks(c.tradeLinks)
+    local tradeLinks = c.tradeLinks
     if c.skillLineID then
         profession, ids = self:ProfessionText(c.skillLineID, c.level, tradeLinks), { c.skillLineID }
     else
@@ -172,7 +163,6 @@ function CrafterRowFormatter:Format(c, whisperText)
                 local dispute = reports.repository:Dispute(c.key)
                 if dispute then tooltip:AddLine(L[string.format("DISPUTE_%d", dispute)], 1, 0.6, 0.6, true) end
             end
-            if foreignLinks then tooltip:AddLine(L.LINK_OTHER_SERVER, 0.7, 0.7, 0.7, true) end
             if c.source == "chat" then tooltip:AddLine(L.UNVERIFIED_HINT, 0.7, 0.7, 0.7, true) end
             if not c.demo then tooltip:AddLine(L.ROW_MENU_HINT, 0.5, 0.5, 0.5) end
         end,

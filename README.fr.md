@@ -78,7 +78,7 @@ Les réponses arrivent toujours en chuchotement. Rien ne part en instance ni pen
 - `/fmc probe` puis `/fmc echo` affichent le mode d'envoi et le nombre de joueurs sur le canal caché.
 - Les métiers de la guilde dépendent de `GetGuildTradeSkillInfo`, non confirmé sur Forever.
 - Les artisans UsedIn ne sont cliquables que si l'artisan utilise UsedIn 0.3.9 ou plus récent et a ouvert chaque fenêtre de métier une fois depuis la mise à jour.
-- Les liens de métier des personnages venus d'un autre serveur (un autre numéro dans leur identifiant de personnage, visible avec `/fmc links Nom`) ne s'ouvrent pas : le jeu les refuse, même en groupe avec l'artisan. FindMyCrafter affiche ces métiers sans le lien et explique pourquoi dans l'infobulle.
+- Le jeu n'ouvre un lien de métier que si l'artisan est connecté et sur ton layer. Si rien ne s'ouvre, groupe-toi avec l'artisan et change de zone pour partager son layer, puis clique à nouveau. Quand un clic n'ouvre rien, FindMyCrafter le dit et réessaie toutes les 20 s pendant 5 min.
 
 ## Développement
 

@@ -91,17 +91,53 @@ local function ProfessionWindowShown()
 end
 
 -- Opens a profession link the way a click in the chat does (its recipe list). The game
--- opens it only while the crafter is online: when no window shows, say so.
+-- opens it only when the crafter is online and on our layer. When no window shows, we
+-- say so and try again every RETRY_EVERY seconds (layers change), up to RETRY_MAX times,
+-- unless the player opens a profession window or clicks another link meanwhile.
+local CHECK_DELAY, RETRY_EVERY, RETRY_MAX = 1.5, 20, 15
+local attempt = 0  -- id of the current link: a new click cancels the retries of the old one
+
+local function TryOpen(data, link)
+    return pcall(SetItemRef, data, link, "LeftButton", DEFAULT_CHAT_FRAME)
+end
+
+local function Retry(id, data, link, left)
+    if id ~= attempt then return end
+    if left <= 0 then
+        NS.Print(L.PROFESSION_LINK_GAVE_UP)
+        return
+    end
+    if ProfessionWindowShown() then return end  -- the player opened one: leave it alone
+    TryOpen(data, link)
+    C_Timer.After(CHECK_DELAY, function()
+        if id ~= attempt then return end
+        if ProfessionWindowShown() then
+            NS.Print(L.PROFESSION_LINK_OPENED)
+        else
+            C_Timer.After(RETRY_EVERY - CHECK_DELAY, function() Retry(id, data, link, left - 1) end)
+        end
+    end)
+end
+
 function Widgets.OpenTradeLink(link)
     local data = NS.LinkParser.LinkData(link)
     if not data or not SetItemRef then return false end
-    local ok = pcall(SetItemRef, data, link, "LeftButton", DEFAULT_CHAT_FRAME)
+    attempt = attempt + 1
+    local id = attempt
+    local ok = TryOpen(data, link)
     if ok and C_Timer then
-        C_Timer.After(1.5, function()
-            if not ProfessionWindowShown() then NS.Print(L.PROFESSION_LINK_OFFLINE) end
+        C_Timer.After(CHECK_DELAY, function()
+            if id ~= attempt or ProfessionWindowShown() then return end
+            NS.Print(L.PROFESSION_LINK_OFFLINE, math.floor(RETRY_EVERY * RETRY_MAX / 60))
+            C_Timer.After(RETRY_EVERY - CHECK_DELAY, function() Retry(id, data, link, RETRY_MAX) end)
         end)
     end
     return ok
+end
+
+-- Stops the retries of the last link (window closed, demo...).
+function Widgets.CancelTradeLinkRetries()
+    attempt = attempt + 1
 end
 
 -- Context menu: one shared frame with a button per entry, closed by a click elsewhere.

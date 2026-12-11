@@ -57,8 +57,8 @@ local WELCOME = {
 local CHANGES = {
     {
         version = "0.3.11",
-        enUS = { "Profession links the game cannot open (character from another server) are no longer offered; the tooltip says why." },
-        frFR = { "Les liens de métier que le jeu ne peut pas ouvrir (personnage venu d'un autre serveur) ne sont plus proposés ; l'infobulle explique pourquoi." },
+        enUS = { "A profession link that does not open (crafter on another layer) is tried again every 20 s for 5 min, and opens once you share the crafter's layer." },
+        frFR = { "Un lien de métier qui ne s'ouvre pas (artisan sur un autre layer) est réessayé toutes les 20 s pendant 5 min, et s'ouvre dès que tu partages le layer de l'artisan." },
     },
     {
         version = "0.3.10",
