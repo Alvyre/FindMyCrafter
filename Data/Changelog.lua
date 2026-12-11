@@ -56,6 +56,11 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.3.9",
+        enUS = { "New command /fmc links Name: shows a crafter's profession links, clickable in the chat." },
+        frFR = { "Nouvelle commande /fmc links Nom : affiche les liens de métier d'un artisan, cliquables dans le chat." },
+    },
+    {
         version = "0.3.8",
         enUS = { "UsedIn crafters show when UsedIn last saw them, not when you logged in.",
             "Clicking a profession link of an offline crafter now tells you why nothing opens." },

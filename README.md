@@ -54,6 +54,7 @@ After a trade that went wrong (reagents kept, item not delivered, not paid), rig
 | `/fmc report Name 1\|2\|3`, `/fmc unreport Name` | Reports a thief, withdraws a report |
 | `/fmc reports`, `/fmc dispute 1\|2` | Your reports and the ones about you; answer the latter |
 | `/fmc probe` | Diagnostics: APIs found, channel, delivery mode, players on the channel, recipes read |
+| `/fmc links Name` | Profession links of a crafter, clickable, with their raw data |
 | `/fmc usedin` | UsedIn profiles, with the professions that have a clickable link |
 | `/fmc echo` | Tests again whether the hidden channel delivers messages |
 | `/fmc announce` | Sends your announce now |

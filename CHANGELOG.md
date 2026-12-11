@@ -1,3 +1,9 @@
+**v0.3.9**
+- New: /fmc links Name (spaces allowed) prints the crafter's profession links in the chat, clickable, with their raw data. It helps find why a link does not open.
+
+**FR**
+- Nouveau : /fmc links Nom (espaces acceptés) affiche dans le chat les liens de métier de l'artisan, cliquables, avec leurs données brutes. Elle aide à trouver pourquoi un lien ne s'ouvre pas.
+
 **v0.3.8**
 - Fixed: UsedIn crafters showed "seen 2 min ago" right after login. The Seen column now gives the time UsedIn saved their profile.
 - New: the game opens a profession link only while its crafter is online. When a click opens no recipe window, a chat line says so.

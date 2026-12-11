@@ -144,6 +144,21 @@ local function RegisterCommands(app)
             NS.Print(L.REPORTS_MINE_LINE, target, L[string.format("REPORT_REASON_%d", r.reason)])
         end
     end)
+    -- Prints a crafter's stored profession links: raw data, and the link itself, clickable
+    -- in the chat (tells a bad link from a bad click in the window).
+    NS.RegisterCommand({ "links" }, function(args)
+        local key = app.identity:Normalize((args or ""):match("^%s*(.-)%s*$"))
+        local entry = key and app.directory:Get(key)
+        if not entry or not entry.tradeLinks or not next(entry.tradeLinks) then
+            NS.Print(L.LINKS_NONE, tostring(key or args or ""))
+            return
+        end
+        NS.Print(L.LINKS_TITLE, key, L[string.format("SOURCE_%s", tostring(entry.source))] or tostring(entry.source))
+        for id, link in pairs(entry.tradeLinks) do
+            print(string.format("  %s: %s", app.catalog:Name(id), link))
+            print(string.format("  %s", (NS.LinkParser.LinkData(link) or "?"):gsub("|", "||")))
+        end
+    end)
     NS.RegisterCommand({ "usedin" }, function()
         local bridge = app.usedInBridge
         local version = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadata("UsedIn", "Version")

@@ -654,6 +654,11 @@ print = function(text) printed[#printed + 1] = tostring(text) end
 SlashCmdList.FINDMYCRAFTER("usedin")
 print = realPrint
 check("/fmc usedin prints a line per profile", table.concat(printed, "\n"):find("Linker", 1, true) ~= nil, table.concat(printed, " | "))
+local linkLines = {}
+print = function(text) linkLines[#linkLines + 1] = tostring(text) end
+SlashCmdList.FINDMYCRAFTER("links Linker")
+print = realPrint
+check("/fmc links prints the raw link data", table.concat(linkLines, "\n"):find("trade:Player-1-00FF:3908:197", 1, true) ~= nil, table.concat(linkLines, " | "))
 
 -- 31. Tab on the profession window -------------------------------------------------------
 ProfessionsFrame = CreateFrame("Frame", nil, UIParent)
