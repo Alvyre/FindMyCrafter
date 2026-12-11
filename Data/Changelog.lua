@@ -56,6 +56,11 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.3.10",
+        enUS = { "/fmc links also shows your server id and who the game says owns each link." },
+        frFR = { "/fmc links affiche aussi ton identifiant de serveur et le propriétaire de chaque lien selon le jeu." },
+    },
+    {
         version = "0.3.9",
         enUS = { "New command /fmc links Name: shows a crafter's profession links, clickable in the chat." },
         frFR = { "Nouvelle commande /fmc links Nom : affiche les liens de métier d'un artisan, cliquables dans le chat." },

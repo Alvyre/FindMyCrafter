@@ -154,9 +154,18 @@ local function RegisterCommands(app)
             return
         end
         NS.Print(L.LINKS_TITLE, key, L[string.format("SOURCE_%s", tostring(entry.source))] or tostring(entry.source))
+        local mine = UnitGUID and UnitGUID("player")
+        NS.Print(L.LINKS_MY_SERVER, tostring(mine and mine:match("^Player%-(%d+)%-") or "?"))
         for id, link in pairs(entry.tradeLinks) do
+            local data = NS.LinkParser.LinkData(link) or "?"
             print(string.format("  %s: %s", app.catalog:Name(id), link))
-            print(string.format("  %s", (NS.LinkParser.LinkData(link) or "?"):gsub("|", "||")))
+            print(string.format("  %s", data:gsub("|", "||")))
+            -- Who the game says owns the link's GUID: nil when it doesn't know them.
+            local guid = data:match("^trade:(Player%-[%w%-]+):")
+            local ok, _, _, _, _, _, name, realm = pcall(GetPlayerInfoByGUID or error, guid)
+            local owner = ok and type(name) == "string" and name ~= "" and not NS.IsSecret(name)
+                and string.format("%s%s", name, (realm and realm ~= "") and string.format("-%s", realm) or "") or L.LINKS_OWNER_UNKNOWN
+            print(string.format("  %s", string.format(L.LINKS_OWNER, owner)))
         end
     end)
     NS.RegisterCommand({ "usedin" }, function()

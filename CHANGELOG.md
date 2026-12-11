@@ -1,3 +1,9 @@
+**v0.3.10**
+- /fmc links also prints your server id and, for each link, the player the game finds behind its GUID.
+
+**FR**
+- /fmc links affiche aussi ton identifiant de serveur et, pour chaque lien, le joueur que le jeu trouve derrière son GUID.
+
 **v0.3.9**
 - New: /fmc links Name (spaces allowed) prints the crafter's profession links in the chat, clickable, with their raw data. It helps find why a link does not open.
 
