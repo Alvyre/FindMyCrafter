@@ -73,6 +73,20 @@ function LinkParser.TradeLink(data, label)
     return link
 end
 
+-- Server id in a player GUID or in a profession link ("Player-6941-..."), or nil.
+function LinkParser.ServerId(text)
+    return type(text) == "string" and tonumber(text:match("Player%-(%d+)%-")) or nil
+end
+
+-- Can the game open this profession link for us? On WoW Forever it opens only the links
+-- of characters whose GUID carries our own server id (tested in game: a guildmate on
+-- the same realm but with another id never opens, even grouped). Unknown ids: yes.
+function LinkParser.IsOpenable(link)
+    local theirs = LinkParser.ServerId(LinkParser.LinkData(link))
+    local ours = LinkParser.ServerId(UnitGUID and UnitGUID("player"))
+    return not theirs or not ours or theirs == ours
+end
+
 -- The "trade:..." part of a stored profession link.
 function LinkParser.LinkData(link)
     return type(link) == "string" and link:match("|H(trade:[^|]+)|h") or nil

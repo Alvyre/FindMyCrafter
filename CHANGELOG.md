@@ -1,3 +1,9 @@
+**v0.3.11**
+- Changed: on WoW Forever, the game opens a profession link only when the crafter's character id carries your own server id. Tested in game: a guildmate with another server id never opens, even grouped. These links are no longer shown in link color or clickable, and the crafter's tooltip explains why.
+
+**FR**
+- Modifié : sur WoW Forever, le jeu n'ouvre un lien de métier que si l'identifiant du personnage porte le même numéro de serveur que le tien. Testé en jeu : un membre de guilde avec un autre numéro ne s'ouvre jamais, même en groupe. Ces liens ne sont plus en couleur de lien ni cliquables, et l'infobulle de l'artisan explique pourquoi.
+
 **v0.3.10**
 - /fmc links also prints your server id and, for each link, the player the game finds behind its GUID.
 

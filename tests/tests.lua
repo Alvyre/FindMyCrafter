@@ -437,6 +437,17 @@ print = function(text) hints[#hints + 1] = tostring(text) end
 Advance(2)
 print = printBefore
 check("no recipe window: the player learns the crafter must be online", table.concat(hints, " "):find(ns.L.PROFESSION_LINK_OFFLINE, 1, true) ~= nil)
+local realUnitGUID = UnitGUID
+UnitGUID = function() return "Player-6941-00000001" end
+local foreignVm = app.formatter:Format({ key = "Maze", name = "Maze", professions = { [333] = { level = 300 } }, source = "usedIn",
+    tradeLinks = { [333] = "|cffffd000|Htrade:Player-6949-006CB797:13920:333|h[Enchantement]|h|r" } })
+local homeVm = app.formatter:Format({ key = "Anna", name = "Anna", professions = { [333] = { level = 300 } }, source = "tradeLink",
+    tradeLinks = { [333] = "|cffffd000|Htrade:Player-6941-008440CC:13920:333|h[Enchanting]|h|r" } })
+local tipLines = {}
+foreignVm.tooltip({ AddLine = function(_, text) tipLines[#tipLines + 1] = tostring(text) end })
+check("links from another server id are not offered", #foreignVm.links == 0 and #homeVm.links == 1
+    and not foreignVm.profession:find("ffd000", 1, true) and table.concat(tipLines, " "):find(ns.L.LINK_OTHER_SERVER, 1, true) ~= nil)
+UnitGUID = realUnitGUID
 dir:Observe({ key = "Sleeper", name = "Sleeper", source = "usedIn", seenAt = time() - 7200, professions = { [165] = { level = 150 } } })
 check("a saved UsedIn profile keeps its own last-seen time", math.abs(dir:Get("Sleeper").lastSeen - (time() - 7200)) <= 5, dir:Get("Sleeper").lastSeen)
 

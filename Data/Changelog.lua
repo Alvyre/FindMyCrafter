@@ -56,6 +56,11 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.3.11",
+        enUS = { "Profession links the game cannot open (character from another server) are no longer offered; the tooltip says why." },
+        frFR = { "Les liens de métier que le jeu ne peut pas ouvrir (personnage venu d'un autre serveur) ne sont plus proposés ; l'infobulle explique pourquoi." },
+    },
+    {
         version = "0.3.10",
         enUS = { "/fmc links also shows your server id and who the game says owns each link." },
         frFR = { "/fmc links affiche aussi ton identifiant de serveur et le propriétaire de chaque lien selon le jeu." },
