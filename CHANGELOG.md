@@ -1,3 +1,9 @@
+**v0.3.12**
+- Fixed: the Trade alert only reacted to item links. A buyer ad with a recipe link (for example a transmute or an enchant) now alerts you too when one of your characters knows that recipe.
+
+**FR**
+- Corrigé : l'alerte Commerce ne réagissait qu'aux liens d'objet. Une demande avec un lien de recette (par exemple une transmutation ou un enchantement) t'alerte maintenant aussi quand un de tes personnages connaît la recette.
+
 **v0.3.11**
 - Changed: the game opens a profession link only when the crafter is online and on your layer. When a click opens nothing, FindMyCrafter says so and tries again every 20 s for 5 min; the recipes open as soon as you share the crafter's layer. Grouping with the crafter, then changing zone, puts you on their layer.
 

@@ -56,6 +56,11 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.3.12",
+        enUS = { "Trade alert: a buyer ad with a recipe link (not only an item link) now alerts you when you know the recipe." },
+        frFR = { "Alerte Commerce : une demande avec un lien de recette (pas seulement un lien d'objet) t'alerte maintenant si tu connais la recette." },
+    },
+    {
         version = "0.3.11",
         enUS = { "A profession link that does not open (crafter on another layer) is tried again every 20 s for 5 min, and opens once you share the crafter's layer." },
         frFR = { "Un lien de métier qui ne s'ouvre pas (artisan sur un autre layer) est réessayé toutes les 20 s pendant 5 min, et s'ouvre dès que tu partages le layer de l'artisan." },

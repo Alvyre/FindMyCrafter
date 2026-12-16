@@ -363,6 +363,9 @@ app.toast.lastText = nil
 local alerted = app.tradeAlert:Check("WTB |cff1eff00|Hitem:2996::::|h[Bolt]|h|r please", "Buyer")
 check("trade alert for an item we craft", alerted == 2996 and app.toast.lastText ~= nil)
 check("trade alert ignores sellers", app.tradeAlert:Check("WTS |cff1eff00|Hitem:2996::::|h[Bolt]|h|r", "Seller") == nil)
+check("trade alert for a recipe link we know", app.tradeAlert:Check("LF crafter |cffffd000|Hspell:3908:0|h[Bolt of Linen Cloth]|h|r", "Buyer2") == 3908)
+check("trade alert for an old enchant link", app.tradeAlert:Check("WTB |cffffd000|Henchant:3908|h[Bolt]|h|r", "Buyer3") == 3908)
+check("no alert for a recipe we don't know", app.tradeAlert:Check("WTB |cffffd000|Hspell:99999|h[Other]|h|r", "Buyer4") == nil)
 
 -- 21. Tooltip, autocomplete, demo ------------------------------------------------------
 local tip = { lines = {} }

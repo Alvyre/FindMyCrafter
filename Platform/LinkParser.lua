@@ -46,6 +46,18 @@ function LinkParser:ItemIds(text)
     return ids
 end
 
+-- Every recipe linked in a chat message: spell links (|Hspell:) and the older enchant
+-- links (|Henchant:), as recipe ids, in the order they appear.
+function LinkParser:SpellIds(text)
+    local ids = {}
+    if type(text) ~= "string" or NS.IsSecret(text) then return ids end
+    for kind, id in text:gmatch("|H(%a+):(%d+)") do
+        local n = (kind == "spell" or kind == "enchant") and Number(id)
+        if n then ids[#ids + 1] = n end
+    end
+    return ids
+end
+
 -- Every profession link in a chat message: list of { guid, spellID, skillLineID, link }.
 -- link is the whole "|cffffd000|Htrade:...|h[Alchemy]|h|r", kept to open it again later.
 function LinkParser:TradeLinks(text)

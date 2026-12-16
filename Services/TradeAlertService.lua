@@ -4,8 +4,8 @@
 -- of the License, or (at your option) any later version. It comes WITHOUT ANY WARRANTY.
 -- See the LICENSE file.
 
--- TradeAlertService: someone on Trade or General asks for an item we can craft (a buyer
--- ad with an item link): a toast offers to whisper them. Option tradeAlert. Our own
+-- TradeAlertService: someone on Trade or General asks for something we can craft (a buyer
+-- ad with an item link or a recipe link): a toast offers to whisper them. Option tradeAlert. Our own
 -- characters count when "answer for my alts" is on. One alert per buyer every 2 minutes.
 
 local ADDON, NS = ...
@@ -23,19 +23,28 @@ function TradeAlertService:Init(deps)
     NS.RegisterModule(self)
 end
 
--- Returns the first linked item we can craft, or nil.
-function TradeAlertService:CraftableItem(text)
+-- Do we (or our alts, when that option is on) know a recipe for this query?
+function TradeAlertService:CanCraft(query)
     local isShared = function(id) return self.policy:IsShared(id) end
+    local found = self.settings:Get("answerForAlts") and self.characters:FindRecipesAll(query, isShared)
+        or self.characters:FindRecipes(query, isShared)
+    return #found > 0
+end
+
+-- The first linked item or recipe we can craft, as a query { kind, value }, or nil.
+function TradeAlertService:CraftableQuery(text)
     for _, itemID in ipairs(self.linkParser:ItemIds(text)) do
         local query = { kind = "item", value = itemID }
-        local found = self.settings:Get("answerForAlts") and self.characters:FindRecipesAll(query, isShared)
-            or self.characters:FindRecipes(query, isShared)
-        if #found > 0 then return itemID end
+        if self:CanCraft(query) then return query end
+    end
+    for _, spellID in ipairs(self.linkParser:SpellIds(text)) do
+        local query = { kind = "spell", value = spellID }
+        if self:CanCraft(query) then return query end
     end
     return nil
 end
 
--- Public for tests: returns the item id an alert was raised for, or nil.
+-- Public for tests: returns the item or recipe id an alert was raised for, or nil.
 function TradeAlertService:Check(text, sender)
     if self.settings:Get("tradeAlert") ~= true or not self.policy:CanAnswer() then return nil end
     if type(text) ~= "string" or NS.IsSecret(text) or type(sender) ~= "string" or NS.IsSecret(sender) then return nil end
@@ -44,17 +53,17 @@ function TradeAlertService:Check(text, sender)
     if not key or self.contacts:IsBlocked(key) or self.reports:IsBlacklisted(key) then return nil end
     local words = NS.ChatWords
     if not words.HasAny(words.Plain(text), words.BUYER) then return nil end
-    local itemID = self:CraftableItem(text)
-    if not itemID then return nil end
+    local query = self:CraftableQuery(text)
+    if not query then return nil end
     local now = GetTime()
     if self.lastAlert[key] and now - self.lastAlert[key] < SENDER_COOLDOWN then return nil end
     self.lastAlert[key] = now
-    local link = NS.LinkParser.ItemLink(itemID)
+    local link = NS.LinkParser.QueryText(query)
     self.toast:Show(string.format(L.TRADE_ALERT, sender, link), {
         label = L.WHISPER,
         fn = function() NS.Widgets.Whisper(sender, string.format(L.TRADE_ALERT_WHISPER, link)) end,
     })
-    return itemID
+    return query.value
 end
 
 -- Arguments: text, sender, ..., arg 7 = zone channel id (non zero for Trade, General...).
