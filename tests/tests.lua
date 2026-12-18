@@ -367,6 +367,11 @@ check("trade alert for a recipe link we know", app.tradeAlert:Check("LF crafter 
 check("trade alert for an old enchant link", app.tradeAlert:Check("WTB |cffffd000|Henchant:3908|h[Bolt]|h|r", "Buyer3") == 3908)
 check("no alert for a recipe we don't know", app.tradeAlert:Check("WTB |cffffd000|Hspell:99999|h[Other]|h|r", "Buyer4") == nil)
 
+local openMenu = ns.Widgets.ShowMenu(UIParent, { { label = "A", fn = function() end } })
+check("a menu opens with its click catcher", openMenu:IsShown() and openMenu.catcher:IsShown())
+openMenu.catcher:RunScript("OnClick", "LeftButton")
+check("a click outside the menu closes it", not openMenu:IsShown() and not openMenu.catcher:IsShown())
+
 -- 21. Tooltip, autocomplete, demo ------------------------------------------------------
 local tip = { lines = {} }
 function tip:AddLine(t) table.insert(self.lines, t) end

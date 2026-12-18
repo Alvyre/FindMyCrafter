@@ -165,7 +165,21 @@ local function CreateMenu()
         if MouseIsOver(self) or (self.owner and MouseIsOver(self.owner)) then return end
         self:Hide()
     end)
-    menu:SetScript("OnHide", function(self) self.owner = nil end)
+    -- Click catcher: a transparent frame over the whole screen, just under the menu. A
+    -- click anywhere outside the menu lands on it and closes the menu. GLOBAL_MOUSE_DOWN
+    -- alone is not enough: some clients never send it.
+    local catcher = CreateFrame("Button", nil, UIParent)
+    catcher:SetAllPoints(UIParent)
+    catcher:SetFrameStrata("FULLSCREEN_DIALOG")
+    catcher:RegisterForClicks("AnyUp")
+    catcher:SetScript("OnClick", function() menu:Hide() end)
+    catcher:Hide()
+    menu.catcher = catcher
+    menu:SetScript("OnShow", function(self) self.catcher:Show() end)
+    menu:SetScript("OnHide", function(self)
+        self.owner = nil
+        self.catcher:Hide()
+    end)
 end
 
 local function MenuButton(i)

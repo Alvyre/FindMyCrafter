@@ -1,3 +1,9 @@
+**v0.3.13**
+- Fixed: a right-click menu (or a dropdown list) stayed open until you picked an entry. A click anywhere outside it now closes it, and so does Escape.
+
+**FR**
+- Corrigé : un menu clic droit (ou une liste déroulante) restait ouvert tant qu'on ne choisissait pas une entrée. Un clic n'importe où en dehors le ferme maintenant, tout comme Échap.
+
 **v0.3.12**
 - Fixed: the Trade alert only reacted to item links. A buyer ad with a recipe link (for example a transmute or an enchant) now alerts you too when one of your characters knows that recipe.
 

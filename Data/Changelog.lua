@@ -56,6 +56,11 @@ local WELCOME = {
 
 local CHANGES = {
     {
+        version = "0.3.13",
+        enUS = { "Fixed: a click outside a right-click menu or a dropdown now closes it." },
+        frFR = { "Corrigé : un clic en dehors d'un menu clic droit ou d'une liste déroulante la ferme maintenant." },
+    },
+    {
         version = "0.3.12",
         enUS = { "Trade alert: a buyer ad with a recipe link (not only an item link) now alerts you when you know the recipe." },
         frFR = { "Alerte Commerce : une demande avec un lien de recette (pas seulement un lien d'objet) t'alerte maintenant si tu connais la recette." },
